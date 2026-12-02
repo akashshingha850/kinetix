@@ -46,18 +46,24 @@ the scene's own F_ref, which is what §6 of methodology.md already computes.
 The image saving stays a *result*: "X % fewer images than the best fixed and Y % fewer than the best adaptive baseline, consistent
 with ~53–72 % reported before [42, 43, 44]".
 
-## 4. Novelty status (check of 2026-11-02, extends the 2026-10-08 search)
+## 4. Novelty status (sweep of 2026-12-02; extends 2026-10-08 and 2026-11-02)
 
-| Claim | Status | Closest prior work | How to word it |
+Evidence: [research/reports/Kinetix literature update December 2026.md](research/reports/Kinetix%20literature%20update%20December%202026.md)
+and [related_work.md](research/related_work.md) "Update 2026-12-02". "Open" = not found by search; no proceedings were swept. The
+"how to word it" column is a proposal: changing §3 is part of the ADR-K14 decision (both authors).
+
+| Claim | Status 2026-12-02 | Closest prior work | How to word it (proposed) |
 |---|---|---|---|
-| K-A registration loss in NBV photogrammetry | **open, needs a dedicated sweep** | matchability prediction [54]; next-view choice inside SfM [1]; viewpoint limit of matching [53]; MP-SfM (2025 preprint) picks the next view by matcher scores; Mostegel et al. [2] predict MVS quality online | narrow: "measured through unmodified COLMAP, at few views, for drone NBV"; never "first registration-aware planner" |
-| K-B mono vs stereo inside one planner | open (2026-10-08) | ActMVS depth ablation [35] (now ICRA 2026); Next Best Sense scale from a depth camera [38] | as in C2 |
-| K-C SfM-anchored relative depth for object NBV | open (2026-10-08) | Murre [40] (offline, no planning); Next Best Sense [38] (sensor scale); FrontierNet [39] (metric depth) | as in C1; "scale from the reconstruction itself" |
-| K-D tier transfer for NBV | open for NBV photogrammetry; **the idea is not new** | Kadian et al. [55] (navigation, sim→real correlation); ObjView-Bench [46] (arm, preprint) | cite [55] as the method; claim the measurement, not the protocol |
+| K-A registration loss | **open**: the measurement is unmeasured anywhere; the rule is open only as a validated predictor | NBV for SfM with RL [68] (full text unread, the main framing threat); overlap / connectivity sets [67]; [69], [70]; COLMAP's next-view criterion [1]; MP-SfM (CVPR 2025); Mostegel [2]; co-visibility prediction [73]; registration failure off-NBV [71], [72] | (a) "the first measurement, to our knowledge, of the share of NBV-selected views that unmodified COLMAP fails to register at 5–30 images, and the F-score gap to the same planner with oracle poses"; (b) "a pre-capture predictor of COLMAP registration, validated against COLMAP, as an admissibility gate shared by every method". Never "an overlap or connectivity term" |
+| K-B mono vs stereo inside one planner | open | ActMVS [35] (different planners); depth benchmark [77]; AGE-Capture [78] (sensor-agnostic, no ablation in the part read); Next Best Sense [38] | in Paper A: "depth *for choosing views*"; the planning-vs-reconstruction split only with Paper B |
+| K-C SfM-anchored relative depth for object NBV | open, only in its online, in-the-loop form | offline SfM-corrected depth fusion [74]; VFM-Recon [75]; AREA3D [66] (VGGT, poses given); Hestia [37] (MASt3R); Next Best Sense [38]; FrontierNet [39]; Murre [40] | "online anchoring to the planner's own incremental SfM points, driving NBV scoring"; never "foundation depth in NBV" or "SfM-anchored depth fusion" alone |
+| K-D tier transfer | open for NBV; the idea is not new | Kadian [55]; real-to-sim evaluation [82]; the ladder named as missing [81]; ObjView-Bench [46] (NeurIPS 2026, depth only, arm replay) | claim the measurement, cite [55], [82] as method and [81] for the gap |
+| N@q (a metric under ADR-K14) | open as a combination | views-to-coverage [76]; normalised coverage NSC [46]; reference flight plan [79]; Scott [63] | "images to q · F_ref, F-score through COLMAP MVS"; report the reach rate, treat unreached runs as censored |
+| quantitative real-drone object NBV vs scanned GT through unmodified COLMAP | open | Hestia [37] (qualitative, public code); evaluations via MASt3R-SfM [80] or Metashape [79] | keep "unmodified COLMAP" explicit |
+| first NBV evaluation on Isaac Sim + PX4 SITL | open (absence of evidence) | GenNBV (Isaac Gym, no autopilot) | final check at G2 |
 
-Every "first" keeps "to our knowledge" and must survive the sweeps at G2, G4 and G5 (publication-plan §3, §8). The K-A sweep
-searches for: NBV or view planning with SfM registration, matchability or feature-overlap constraints, 2016–2026, robotics
-(ICRA/IROS/RA-L/T-RO) and photogrammetry (ISPRS, P&RS, Remote Sensing) venues.
+Every "first" keeps "to our knowledge" and must survive the sweeps at G2, G4 and G5 (publication-plan §3, §8). Watch list:
+[../acquisition/todo.md](../acquisition/todo.md#watch-list).
 
 ## 5. What each RQ needs, in order
 

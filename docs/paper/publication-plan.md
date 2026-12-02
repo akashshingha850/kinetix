@@ -69,7 +69,7 @@ information gain, FisherRF, one learned planner (MA-SCVP), and explore-then-expl
 
 | Gate | Week (date) | Must be true | Decision |
 |---|---|---|---|
-| G1 | 5 (~2026-11-12) | K2 done: baseline matrix incl. `fvs`/`volumetric_ig`, N@q works, Tammes pool exists | — |
+| G1 | 5 (~2026-11-12) | roadmap S1 done: evaluation frozen (V1 q decision, V2 repeatability), baseline matrix incl. `fvs`/`volumetric_ig`, N@q computed per (scene, seed). The Tammes pool moved to S5 (roadmap, 2026-11-02) | — |
 | G2 | 10 (~2026-12-17) | K3 done: anchoring ablation and T0 sensing table | **C1 go/no-go** (§6). Optional early arXiv/workshop (P0) |
 | G3 | 13 (~2027-01-07) | K4 done: T1 and T2 runs, first tier-transfer numbers | freeze method; only bug fixes to the planner after this |
 | G4 | 24 (~2027-03-25) | real flights and scans done (depends on bisg Phase 5) | final novelty sweep #1; choose plan A or B |
@@ -96,7 +96,7 @@ arXiv: post P1 at submission (RA-L permits preprints). The code repository goes 
 |---|---|---|
 | C1 fails: SfM anchoring does not beat the metric-depth or stereo-anchored variants | G2 ablation | Drop C1 as a contribution. Keep the best variant as "the Kinetix planner" and lead with C2–C4 (still publishable as a measurement paper) |
 | H1 fails: stereo helps reconstruction as much as planning | G2 sensing table | Report it as a quantified cost-of-monocular result. C2 stays novel either way |
-| ObjView-Bench releases code/pools first | watch list (acquisition/todo.md) | the Tammes pool and shared objects already map onto its protocol. Add its numbers as a cross-reference |
+| ObjView-Bench releases code/pools first | watch list ([acquisition/todo.md](../acquisition/todo.md#watch-list)) | the Tammes pool and shared objects already map onto its protocol. Add its numbers as a cross-reference |
 | A new preprint takes C2 or C4 | novelty sweeps at G2, G4, G5 | narrow the claim wording. The real-flight C5 remains |
 | bisg hardware (Phase 5) late | G4 | Plan B venue timing. Never submit without quantitative real flights |
 | No scanned GT for real objects | K6 start | arrange the scanner by G3 (Q4). A dense 300+ image reference photogrammetry is the fallback |

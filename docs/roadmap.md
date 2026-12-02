@@ -1,8 +1,8 @@
 # Roadmap
 
-Phases have **deliverables** and an **exit test**. Week numbers map to [paper/research/work_plan.md](paper/research/work_plan.md);
+Phases have **deliverables** and an **exit test**. Week numbers count from 2026-10-08 (the original week plan is in [archive/work_plan.md](archive/work_plan.md));
 the paper gates G1–G5 are in [paper/publication-plan.md](paper/publication-plan.md) §5. Day-to-day status:
-[acquisition/todo.md](acquisition/todo.md) and [reconstruction/todo.md](reconstruction/todo.md).
+[acquisition/todo.md](acquisition/todo.md) (checklist; dated results in [acquisition/log.md](acquisition/log.md)) and [reconstruction/todo.md](reconstruction/todo.md).
 
 **Reformed 2026-11-01.** The phases were planned to run in order. In practice the flight stack came first: T1 serve and T2
 flights (K4) and room capture (ADR-K11/K12) were built before the K1/K2 evaluation they need. From now on the order is set by
@@ -86,7 +86,7 @@ Deliverables
 Exit test
 - ✅ Metric sanity: GT vs itself F = 1; a sphere offset by d has Chamfer d ± 1 % (`reconstruction/tests/test_metrics.py`).
 - ✅ `kinetix bench --matrix config/bench/baselines.yaml` (3 scenes × 9 methods × budgets {5…80} × 3 seeds) finishes unattended
-  (~35 min, 6 jobs) and writes `report.md` (2026-11-01; results in acquisition/todo.md). N@q is empty on sparse points: densify.
+  (~35 min, 6 jobs) and writes `report.md` (2026-11-01; results in acquisition/log.md). N@q is empty on sparse points: densify.
 - ❌ The oracle is ≥ every baseline at every budget: **fails** (2026-11-01) with both rules (30° / 0.2 and 15° / 0.5);
   `volumetric_ig` beats it. The coverage model is what needs fixing (it is also the planner's gain), before K3 builds on it.
 - ⬜ Stereo-rig SfM on an orbit is metric without a pose prior (scale error < 1 %).
@@ -99,7 +99,7 @@ Deliverables (unchanged)
 - Sensing presets (`config/sensing/*.yaml`): mono, mono_noprior, stereo_plan, stereo_full, oracle_depth.
 - Anchoring variants `mono_metric_noanchor`, `mono_stereo_anchor` (C1 ablation), `recon.pose_source: sfm | prior | gt`.
 - External baselines `fisherrf`, `ma_scvp` on the K2 pools. Ablation matrix `config/bench/ablation.yaml`.
-- Needs the `ml` extra (torch, transformers): not installed in the venv yet.
+- Uses the `ml` extra (torch, transformers), installed in the venv (torch 2.11, transformers 5.19, checked 2026-12-02).
 
 Exit test (unchanged): `kinetix_combo` in `mono` beats the best adaptive baseline and `orbit_rings` on N@0.95 over 3 scenes × 3 seeds;
 C1 go/no-go (SfM anchoring beats both alternatives); the mono-vs-stereo table exists; planning step < 2 s at 40 frames.

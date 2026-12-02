@@ -65,7 +65,7 @@ explore:                         # exploration pass for an unknown room (acquisi
     settle_s: 1.0                # slow (2026-10-27, Warehouse, one flight each): 1 m/s + 60 deg/s turns + 0.2 s gave 5 false obstacles
     cruise_mps: 1.0              # and no tour (pose 0.59 m off after a turn); 0.5 m/s + 20 deg/s + 1 s gave 0 and a tour. Yaw spikes of
     yaw_rate_deg_s: 30.0         # 4-7 deg after a turn stayed either way (bisg side). Slower = longer: 28 views took 238 of max_time_s 240.
-                                 # 2026-10-28: 1 m/s + 30 deg/s (was 0.5 m/s, 20 deg/s) on bisg's magnetometer yaw + range height (docs/acquisition/todo.md)
+                                 # 2026-10-28: 1 m/s + 30 deg/s (was 0.5 m/s, 20 deg/s) on bisg's magnetometer yaw + range height (docs/acquisition/log.md)
   min_views: 6                   # never stop as closed before this many views
   stable_steps: 4                # ... or stop when the fitted room and obstacle count stayed put for this many steps
   stable_tol_m: 0.3              # (a wall moves less than this between fits)

@@ -1,6 +1,6 @@
 ---
 name: kinetix-step
-description: Advance Kinetix acquisition by exactly one item of acquisition/todo.md - pick the next item the step gates allow, fix its pass criterion before working, do it, check it, record it, stop. Use when the user says next step, next task, continue, what's next, or /kinetix-step. Pass `status` to only report, or an item's text to choose it.
+description: Advance Kinetix acquisition by exactly one item of docs/acquisition/todo.md - pick the next item the step gates allow, fix its pass criterion before working, do it, check it, record it, stop. Use when the user says next step, next task, continue, what's next, or /kinetix-step. Pass `status` to only report, or an item's text to choose it.
 ---
 
 # One Kinetix step
@@ -10,7 +10,7 @@ order of work. Argument: none = the next item; `status` = steps 1–2 only, chan
 
 ## 1. Read the state
 
-Read `acquisition/todo.md`. Run `git status -sb`: if the branch is not `acquisition`, or uncommitted changes touch the same files as the
+Read `docs/acquisition/todo.md`. Run `git status -sb`: if the branch is not `acquisition`, or uncommitted changes touch the same files as the
 item, say so and stop. If the `Where we are` table disagrees with the checkboxes, fix the table first and say so.
 
 ## 2. Pick one item
@@ -74,8 +74,8 @@ Note how many scenes and seeds stand behind any number.
 
 ## 6. Record it
 
-- `acquisition/todo.md`: tick the item only if every line passed; update `Where we are` and `Next up`.
-- `docs/acquisition/todo.md`: add the dated entry with the numbers, run IDs and reading. The checklist holds no numbers that only live there.
+- `docs/acquisition/todo.md`: tick the item only if every line passed; update `Where we are` and `Next up`.
+- `docs/acquisition/log.md`: add the dated entry with the numbers, run IDs and reading. The checklist holds no numbers that only live there.
 - If a V-level changed, update its status in methodology.md. A new ADR or changed claim goes through the user first.
 - Do not commit or push unless asked.
 

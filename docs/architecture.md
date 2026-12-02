@@ -1,7 +1,7 @@
 # Kinetix architecture
 
 Status (2026-11-01): **K1/K2** (T0 pools + pool rig, sparse evaluation and `kinetix bench` with 9 baselines on 3 scenes; T1/T2 rigs
-flown; ReconState and the K3 scorers are not built; [roadmap.md](roadmap.md)). Research framing: [paper/research/idea.md](paper/research/idea.md).
+flown; ReconState and the K3 scorers are not built; [roadmap.md](roadmap.md)). Research framing: [paper/research-questions.md](paper/research-questions.md).
 Related docs: [interfaces.md](interfaces.md) (APIs, ROS topics, frames), [data-format.md](data-format.md)
 (on-disk layouts), [roadmap.md](roadmap.md) (phases + exit tests), [testing.md](testing.md),
 [paper/benchmark.md](paper/benchmark.md), [decisions.md](decisions.md) (ADRs).

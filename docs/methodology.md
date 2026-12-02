@@ -259,15 +259,7 @@ of their numbers go into the paper.
 
 ## 8. Order of work to the flight gate
 
-1. **V1**: `reconstruction/densify.py` with COLMAP patch-match stereo in the `colmap/colmap` CUDA image, dense eval in `evaluate.py`;
-   re-run the reference and the baseline matrix dense. ✅ done 2026-11-01 (`bench/dense`, 66 cells, ~10 h, 1 GPU); open: q relative to F_ref.
-2b. **Registration model**: replace the `min_overlap` rule with a predictor of SfM registration (V3 overlap half ρ ≥ 0.7), then
-   re-run `oracle.yaml`; V4 green is the condition to start V6.
-2. **V4 fix + V3**: occlusion-aware and `k_min`-view coverage in `kinetix/coverage.py`; `bench/validate.py` for V3; re-run the oracle.
-   ✅ done 2026-11-01: V3 coverage half passes (ρ 0.76), overlap half and V4 fail (§4.1). With occlusion the oracle's GT coverage saturates at ~0.89 by
-   ~25 views on Buddha (k_min 2 and 3): beyond that it has only the novel-direction term to go on.
-3. **V2**: SfM repeatability (one cell, 5 repeats). ✅ done 2026-12-02: F range 0.0061 from the images, 0 from stored features.
-4. **V5**: ReconState, DA-V2 anchoring, the TSDF map from anchored depth, each against its GT counterpart on the pools.
-5. **V6**: `sfm_uncertainty`, `combo`, the ablation and sensing matrices; C1 go/no-go.
-6. **V7, V8**: T1 transfer with dense eval on 2 scenes; pose-noise ablation on T0.
-7. Flight gate review (§5), then T2.
+The order of work is the roadmap's "Steps to submission" ([roadmap.md](roadmap.md)); this file holds only the checks each step must
+pass. S1 → V1 (q decision) + V2 ✅; S2 → V3 overlap half + V4; S3 → V5a–d; S4 → V6 and the C1 go/no-go; S6 → V7, V8, then the
+flight gate (§5) and T2. A step that fails is fixed at its level (§4), never compensated in a later step. Status of each check: the
+table in §4.

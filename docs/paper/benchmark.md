@@ -26,7 +26,8 @@ ordering on the rings), so every prefix is a fair N-image baseline.
 - **Dense reference** per scene: every candidate view of the pool (~200+), reconstructed with the same
   offline pipeline. Its F-score@1 % is `F_ref`.
 - **Headline metric: images-to-quality** `N@q` (contribution C3) = the smallest N at which a method reaches `q · F_ref`,
-  interpolated on the budget curve, reported for **q ∈ {0.9, 0.95}**. Image reduction = `1 − N@q(kinetix) / N@q(baseline)`,
+  per (scene, seed), interpolated on the budget curve. The definition, q (0.9 headline, 0.95 secondary; proposed, pending author B),
+  `F_ref` and the statistics live in [methodology.md](../methodology.md) §6; the values in `config/bench/evaluation.yaml`. Image reduction = `1 − N@q(kinetix) / N@q(baseline)`,
   reported against the **best fixed pattern and the best adaptive baseline**, never the weakest.
 - **N@q sensitivity**: `F_ref` depends on the pool's density, so N@q is also reported against a 120-, 240- and
   360-view dense reference.

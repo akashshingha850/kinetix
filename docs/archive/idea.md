@@ -1,7 +1,7 @@
 # Kinetix: Adaptive Dynamic Photogrammetry for Indoor Objects with Monocular Drone Imaging
 
 > **Superseded (2026-11-02).** Kept as the original pitch. The current questions and claims are in
-> [../research-questions.md](../research-questions.md), the plan in [../../roadmap.md](../../roadmap.md).
+> [../research-questions.md](../paper/research-questions.md), the plan in [../../roadmap.md](../roadmap.md).
 
 ## Project Overview
 Kinetix is a novel system that enables efficient, high-quality 3D reconstruction of indoor objects using a monocular drone. Unlike traditional photogrammetry pipelines that rely on dense, pre-defined waypoint grids or circular orbits, Kinetix uses **dynamic, adaptive camera pose planning** to intelligently select the next best views in real-time (or near real-time), significantly reducing the number of required images while improving reconstruction quality.
@@ -20,10 +20,10 @@ Kinetix introduces an **active vision** framework where the drone:
 - Optimizes for coverage, completeness, and reconstruction confidence with minimal images.
 
 ## Key Innovations
-Revised 2026-10-08 after the novelty search ([reports/kinetix-novelty-search.md](reports/kinetix-novelty-search.md)).
+Revised 2026-10-08 after the novelty search ([reports/kinetix-novelty-search.md](../paper/research/reports/kinetix-novelty-search.md)).
 "Monocular active reconstruction", "foundation depth in NBV" and "50–80 % fewer images" are already
 claimed in the literature. Kinetix's claims are therefore the following (paper wording in
-[../publication-plan.md](../publication-plan.md)):
+[../publication-plan.md](../paper/publication-plan.md)):
 - **C1, SfM-anchored monocular NBV**: a relative-depth foundation model (Depth Anything V2) is scale-anchored
   online to the growing SfM reconstruction and fused into a TSDF frontier score. This is combined with an
   SfM-uncertainty score. Planning needs no depth sensor and no metric-depth model.

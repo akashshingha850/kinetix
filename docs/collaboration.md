@@ -14,7 +14,7 @@ reconstruction/       author B: sfm.py (densify.py, ...)  tests/
 data/<run>/           flights: acquisition writes, reconstruction reads (text in git, large files on the release)
   <method>/           outputs: reconstruction writes, one folder per method (sfm/ today; same split)
 docs/                 shared docs at the top (architecture, data-format, interfaces, decisions, roadmap, setup, testing)
-  acquisition/        architecture.md (loop, tour, explore, NBV), ros-pipeline.md, todo.md
+  acquisition/        architecture.md (loop, tour, explore, NBV), ros-pipeline.md, todo.md (checklist), log.md (dated results)
   reconstruction/     pipeline.md, todo.md
   paper/              publication-plan.md, benchmark.md, research/
 docker/  scripts/
