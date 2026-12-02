@@ -3,6 +3,29 @@
 Current phase: **K1**, with a room-capture track run ahead of it (ADR-K11, ADR-K12). Phase definitions and exit tests:
 [roadmap.md](../roadmap.md). The evidence for each done item is in the ADR it names and in its run directory.
 
+## V2 reproducibility, first measurement (2026-11-05)
+- [x] `bench/v2_repeat.py`: one cell (`office_buddha`, `volumetric_ig`, seed 0, N = 40; run `261101-031020_office_buddha_volumetric_ig`),
+  5 repeats of incremental mapping (`random_seed = 0`) + COLMAP MVS + scoring from a copy of the stored run, features and matches
+  (`database.db`) reused. F@1 % of D = 0.8194 in all 5, in a second run of 5 with the fixed script (assert passed), and in the stored bench row (range 0.0000 against the 0.01 limit, **pass**);
+  F@0.5 % 0.7171–0.7172; precision 0.9797, completeness ratio 0.7041–0.7042, ATE 0.109 cm, 40/40 registered; dense points
+  12649–12652 over the 10 repeats. Results in `$KINETIX_DATA/bench/v2_repeat/eval_{0..4}.json` (second run), ~9 min per repeat on the RTX 4500 Ada.
+  Scope: 1 scene, 1 cell, 1 budget; SIFT extraction and matching (CPU in `run_sfm`) were not re-run, so this says mapping + MVS are deterministic
+  and nothing yet about the front end. Open: repeat it from the images (`kinetix sfm`).
+- [x] V2 front end (2026-12-02): `run_sfm` (as `bench/matrix.py` calls it: covis, `pose_source: sfm`) re-run on a copy of the same
+  run, then mapping + COLMAP MVS + scoring at N = 40, 5 times (`bench/v2_repeat.py 5 --front`, `$KINETIX_DATA/bench/v2_repeat/front/`).
+  The database is **not deterministic**: keypoints are identical per image, but (1) the image ids follow the order extraction finishes
+  (stored run: id 1 = frame 22, repeats: frame 0 ...), (2) geometric verification differs on 108 of 432 pairs (same pair set, inlier
+  counts off by 1-4; RANSAC not seeded); full 80-frame model points3D 9844-9908 (stored 9852). F stays inside the limit:
+  F@1 % of D 0.8164-0.8225 (mean 0.8199, std 0.0023, range **0.0061** against 0.01, **pass**; stored bench row 0.8194);
+  F@0.5 % 0.7216-0.7246, precision 0.979-0.982, completeness ratio 0.700-0.708, 40/40 registered, ATE 0.109-0.115 cm, dense
+  points 12404-12616. ~2.3 min per repeat. So the repeat noise of a cell is ~0.006 of F (1 scene, 1 cell, 1 budget), below the
+  0.017-0.031 that F_ref moves with the view set (methodology.md §6). Making it bit-exact is `reconstruction/sfm.py` (author B:
+  sorted image ids, a fixed RANSAC seed); not needed for the V2 criterion.
+- [x] N@q proposal written into methodology.md §6 (q = 0.9 headline, F_ref per scene; `bench/q_sensitivity.py`; refs [62]–[65]),
+  pending author B.
+- PR: `acquisition` → `main` is already open as #5 (14 commits, clean).
+- [x] `bench/report.py` computes N@q per (scene, seed) as methodology.md §6 says; it used the curve averaged over seeds before, which disagreed on 9 of 18 rows of `bench/dense` at q = 0.9 (by over 2 views, or a seed missing q). A row shows (k/n) when only k of n seeds reach q, and image reduction needs every seed to reach it. `report.md` files written before this date are stale.
+
 ## Testbed: one scene first (2026-11-05)
 - [x] Scene set cut to `office_buddha` for the object testbed: `office_monster` and `office_chair` recipes deleted from `sim/scenes/`,
   `config/bench/{baselines,dense,oracle}.yaml` use `scenes: [office_buddha]`. Old bench outputs in `$KINETIX_DATA/bench/` still hold their cells.

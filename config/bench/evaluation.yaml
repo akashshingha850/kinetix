@@ -1,0 +1,14 @@
+# Evaluation settings shared by every bench matrix (read by bench/report.py). Not a matrix: one key lives only here.
+# Rationale, numbers and limits: docs/methodology.md §6 "q and F_ref" (PROPOSED 2026-11-05, pending author B).
+# Bibliography: docs/paper/research/related_work.md; [n] below are its numbers.
+n_at_q:
+  q: [0.9, 0.95]          # N@q = smallest n with F(n) >= q * F_ref(scene), per (scene, seed). The first is the headline (bench/tests/test_report.py);
+                          # the others are secondary columns. 0.9 is reached by 79 % of the dense-run cells within 80 views, 0.95 by 62 %
+                          # (censored), 1.0 by 33 % (bench/q_sensitivity.py). Scott et al. 2003 [63]: efficiency against a reference plan.
+                          # Tanks and Temples [56]: per-scene F threshold (seen in a copy of its evaluation code).
+# Not read by code yet (bench/report.py reads only n_at_q.q); they record what the report assumes:
+#   F_ref = F of the full-pool capture of the matrix's `reference:` method (orbit_rings; prefixes 50/75/100 % there).
+#   F-score at 1 % of the ROI diagonal D (column fscore_1pct): Tatarchenko et al., CVPR 2019 [62] suggest <= 1 % of the volume's side
+#   length; 1 % of D is 1.13-1.38 % of the longest ROI side, so slightly more lenient. ETH3D [64] also ranks by F at a fixed tolerance.
+#   Confidence intervals: stratified bootstrap over (scene, seed) pairs, 10000 resamples, Agarwal et al., NeurIPS 2021 [65]; a cell
+#   that never reaches q is right-censored: "> max budget" plus the share reached. The bootstrap is not implemented in report.py yet.

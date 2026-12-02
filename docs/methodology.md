@@ -27,7 +27,8 @@ choose an ordered sequence `v1 … vn ∈ P`, `n ≤ N`, each feasible from the 
 **sensing mode** allows (§3); it never sees ground truth unless it is the oracle.
 
 `Q` is the F-score at 1 % of the ROI diagonal `D` on the **dense** reconstruction. The paper's headline is N@q: the smallest `n` that
-reaches `q · F_ref`, where `F_ref` is the F-score of a dense reference capture of the same object (C3).
+reaches `q · F_ref`, where `F_ref` is the F-score of a dense reference capture of the same object (C3). The value of q and the
+definition of `F_ref` are in §6 (proposed, pending author B); the values live in `config/bench/evaluation.yaml`.
 
 ## 2. The method, stage by stage
 
@@ -118,8 +119,8 @@ that fails is fixed at that level; it is never compensated further up.
 | Level | Question | Test | Pass criterion | Tier | Status |
 |---|---|---|---|---|---|
 | **V0** metric correctness | do the metrics compute what they claim? | `reconstruction/tests/test_metrics.py`: GT vs itself, sphere offset by d, empty recon; Sim3 recovers a known transform | F = 1; Chamfer = d ± 1 %; no crash | unit | ✅ |
-| **V1** evaluation fidelity | does F measure *surface quality* rather than point count? | dense eval (M9) on the reference prefixes | F_ref ≥ 0.8 at 1 % of D on every scene; F rises monotonically over the reference prefixes 50/75/100 %; N@0.9 exists for the reference itself | T0 | 🟡 dense (`bench/dense`, 2026-11-01): F_ref at 192 views 0.93 Buddha / 0.92 Monster / 0.86 Chair ✅; prefixes 96/144/192 rise on Buddha (0.91→0.92→0.93) and Chair (0.83→0.86→0.86), Monster falls 0.95→0.94→0.92 (one seed; dense noise ~0.03) ⚠️; N@0.9 does not exist for the Chair reference ❌ → q must be relative to F_ref (decision open) |
-| **V2** reproducibility | is a cell a pure function of its inputs? | same scene, method, seed and budget twice; SfM `random_seed = 0` | identical `chosen` sequence; F within 0.01 | T0 | 🟡 sequence deterministic (tested); SfM repeatability not measured |
+| **V1** evaluation fidelity | does F measure *surface quality* rather than point count? | dense eval (M9) on the reference prefixes | F_ref ≥ 0.8 at 1 % of D on every scene; F rises monotonically over the reference prefixes 50/75/100 %; N@0.9 exists for the reference itself | T0 | 🟡 dense (`bench/dense`, 2026-11-01): F_ref at 192 views 0.93 Buddha / 0.92 Monster / 0.86 Chair ✅; prefixes 96/144/192 rise on Buddha (0.91→0.92→0.93) and Chair (0.83→0.86→0.86), Monster falls 0.95→0.94→0.92 (one seed; F moves ~0.03 with the view set, repeat noise is 0: V2) ⚠️; N@0.9 does not exist for the Chair reference ❌ → q must be relative to F_ref (proposed in §6, pending author B) |
+| **V2** reproducibility | is a cell a pure function of its inputs? | same scene, method, seed and budget twice; SfM `random_seed = 0` | identical `chosen` sequence; F within 0.01 | T0 | ✅ sequence deterministic (tested); one cell repeated 5× (`bench/v2_repeat.py`): mapping + dense scoring from stored features F@1 % 0.8194 every time (range 0.0000, 2026-11-05); from the images (SIFT + matching re-run, database not bit-exact) range 0.0061, 0.8164–0.8225 (2026-12-02). 1 scene, 1 cell |
 | **V3** proxy validity | does what the planner optimises predict what is measured? | for every bench cell and budget: occlusion-aware GT coverage of the *registered* views vs measured completeness ratio; predicted overlap vs registered fraction | Spearman ρ ≥ 0.7 for coverage → completeness; registered fraction ≥ 0.9 whenever the constraint says admissible | T0 | 🟡 dense (252 rows): coverage → completeness ρ = 0.73 (`k_min` 2) / **0.76** (3) ✅, coverage → F 0.70 / 0.73; overlap → registered ρ = **0.24** ❌ (sparse was 0.54 / 0.56 / 0.36) |
 | **V4** upper bound | does the GT oracle bound every GT-free method? | `coverage_oracle` with occlusion-aware visibility and the registration constraint, on the full matrix | oracle ≥ every non-GT method at every budget, within one seed std | T0 | ❌ fails dense too: oracle ≥ best non-GT method in 1 of 24 (scene, budget, k_min) cells; registration, not coverage (§4.1) |
 | **V5** component checks of C1 | is each C1 part right before it is combined? | V5a anchoring: AbsRel of anchored DA-V2 vs pool GT depth, against #SfM points in view; V5b map: IoU of the M4 map built from M3 vs from GT depth; V5c ReconState vs offline SfM on the same frames; V5d time per planning step | V5a AbsRel ≤ 0.05 with ≥ 50 points, and better than `mono_metric_noanchor`; V5b IoU ≥ 0.7; V5c same registered set, centres within 1 % of D; V5d < 2 s at 40 frames | T0 | 🟡 V5a first pass 2026-11-01 (below); V5b–d ⬜ |
@@ -203,6 +204,35 @@ of their numbers go into the paper.
 - **Curves**: F@1 % vs N, mean ± std over seeds, per scene. Failed evaluations count as F = 0 (benchmark.md §3) and are also reported as a count.
 - **N@q**: interpolated on the per-(scene, seed) curve, then averaged; 95 % bootstrap CI over (scene, seed) pairs (10 000 resamples).
   A pair that never reaches q is reported as "> max budget" and enters the ranking as the worst value.
+- **q and `F_ref`** (proposed 2026-11-05, **pending author B**; closes the V1 decision once agreed):
+  - *Definition.* N@q = smallest n with F(n) ≥ q · `F_ref(scene)`, F at τ = 1 % of `D` on the dense model, `F_ref` = F of the
+    full-pool `orbit_rings` capture. **Headline q = 0.9; q = 0.95 is a secondary column, not a claim.** Absolute F at the largest
+    budget is reported next to it.
+  - *Why relative.* F depends on the scene and on τ, so no common absolute level exists: the Chair reference tops out at 0.86 and
+    never reaches an absolute 0.9. A score normalised to a per-scene reference handles that; the Tanks and Temples evaluation code likewise looks up its F-score
+    threshold per scene [[56]](paper/research/related_work.md#ref56) (seen in a copy of that code, not checked in the paper). Scott et al.
+    define view-plan efficiency against a task-specific reference (`e_v = n_opt / n`) and fault the termination criteria of one reviewed
+    work because they "do not relate to objective performance requirements" [[63]](paper/research/related_work.md#ref63). We read that
+    as a reason to state the level as a fraction of a measured reference.
+  - *Why τ stays at 1 %.* Tatarchenko et al. set the F-score threshold as a fraction of the side length of the reconstructed volume
+    and suggest 1 % or below, because at 2 % the values fall in the range of IoU, which they argue says little about surface quality
+    [[62]](paper/research/related_work.md#ref62). Our τ uses the ROI diagonal, so it is slightly more lenient: 1 % of `D` is 1.13 %
+    (Buddha), 1.28 % (Monster) and 1.38 % (Chair) of the longest ROI side. F at 0.5 % of `D` stays in `results.csv` as the strict
+    column. ETH3D also ranks by F at a fixed distance tolerance [[64]](paper/research/related_work.md#ref64).
+  - *Why q = 0.9 and not 0.95.* Mainly censoring. On the `bench/dense` run (3 scenes × 3 seeds × 7 methods, budgets 10–80,
+    `bench/q_sensitivity.py`), q = 0.9 is reached within 80 views by 79 % of the (scene, method, seed) cells, 0.95 by 62 %, 1.0 by
+    33 %, so 0.95 is censored in 38 % of cells. Second, `F_ref` depends on the view set. This is not repeat noise: V2 gives the same
+    F on the same images (range 0.0000). But the spread over the 96/144/192-view prefixes is 0.017 (Buddha), 0.027 (Chair), 0.031
+    (Monster), and the Monster reference falls as views are added. A ±0.03 shift in `F_ref` moves the mean N@0.9 by −10 / +7 views
+    (−15 % / +10 %) and N@0.95 by −11 / +12 (about ±15 %), and changes the share of cells reaching q from 79 % to 73–87 % at 0.9 and
+    from 62 % to 44–78 % at 0.95. The gap between q = 0.9 and 0.95 is 0.045 of F, only 1.5 × that shift. The method ranking at q = 0.9
+    is identical whether `F_ref` is the 192-view, the maximum, or the mean prefix value (Kendall τ 1.0). Before the 0.95 column is
+    trusted, run the budgets up to the full pool (192) so that it is not censored; raising budgets is a change of S5, not S1.
+  - *Statistics.* Unreached cells are right-censored: count them as "> max budget" (as above) and report the share reached. The CI
+    resamples (scene, seed) pairs with a stratified bootstrap, as recommended for sample-efficiency curves under few runs [[65]](paper/research/related_work.md#ref65).
+  - *Limits.* One run, 3 scenes, 3 seeds, 4 budgets; N@q is interpolated linearly between budgets 10/20/40/80; the data were seen
+    before q was fixed (0.9 and 0.95 were already the declared values, nothing was re-tuned); in the script a cell that never
+    reaches q counts as 120 views in the mean, an arbitrary stand-in for "worse than the budget".
 - **Image reduction**: `1 − N@q(C1) / N@q(baseline)` against the best fixed and the best adaptive non-GT baseline, chosen per scene
   *before* C1 runs, with its bootstrap CI.
 - **Method comparison**: Wilcoxon signed-rank on paired N@q (or F at a fixed N) over (scene, seed) pairs; Holm correction across
@@ -236,7 +266,7 @@ of their numbers go into the paper.
 2. **V4 fix + V3**: occlusion-aware and `k_min`-view coverage in `kinetix/coverage.py`; `bench/validate.py` for V3; re-run the oracle.
    ✅ done 2026-11-01: V3 coverage half passes (ρ 0.76), overlap half and V4 fail (§4.1). With occlusion the oracle's GT coverage saturates at ~0.89 by
    ~25 views on Buddha (k_min 2 and 3): beyond that it has only the novel-direction term to go on.
-3. **V2**: SfM repeatability (one cell, 5 repeats).
+3. **V2**: SfM repeatability (one cell, 5 repeats). ✅ done 2026-12-02: F range 0.0061 from the images, 0 from stored features.
 4. **V5**: ReconState, DA-V2 anchoring, the TSDF map from anchored depth, each against its GT counterpart on the pools.
 5. **V6**: `sfm_uncertainty`, `combo`, the ablation and sensing matrices; C1 go/no-go.
 6. **V7, V8**: T1 transfer with dense eval on 2 scenes; pose-noise ablation on T0.

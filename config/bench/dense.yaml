@@ -2,6 +2,7 @@
 # sessions and sparse SfM of bench `baselines` (paired: same images), so run that one first. COLMAP patch-match in the CUDA image
 # (reconstruction/densify.py); the speed preset below is checked against COLMAP's defaults in docs/reconstruction/todo.md.
 # `uv run python -m kinetix bench --matrix config/bench/dense.yaml --jobs 2`
+# N@q levels, F tolerance, statistics and their references: config/bench/evaluation.yaml
 name: dense
 rig: pool
 runs_from: baselines

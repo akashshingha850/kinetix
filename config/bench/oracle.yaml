@@ -1,6 +1,7 @@
 # V4 (methodology.md §4.1): the GT-surface oracle with self-occlusion (MeshOcclusion, always on for coverage_oracle since
 # 2026-11-01) and k_min views a point; fresh sessions, dense scoring like bench `dense` (compare against its rows).
 # `uv run python -m kinetix bench --matrix config/bench/oracle.yaml --jobs 2`
+# N@q levels, F tolerance, statistics and their references: config/bench/evaluation.yaml
 name: oracle
 rig: pool
 densify: {backend: colmap_mvs, max_image_size: 640, num_src: 8, geom: false}

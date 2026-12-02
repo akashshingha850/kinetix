@@ -4,6 +4,7 @@
 #       --matrix config/bench/tiers_t1.yaml --jobs 1 --sessions-only                (ROS; --jobs 1: one render server, one client)
 #   uv run python -m kinetix bench --matrix config/bench/tiers_t1.yaml --jobs 6      (host: SfM + scoring of the same cells)
 #   uv run python -m kinetix bench --report $KINETIX_DATA/bench/baselines $KINETIX_DATA/bench/tiers_t1 --out $KINETIX_DATA/bench/tiers
+# N@q levels, F tolerance, statistics and their references: config/bench/evaluation.yaml
 name: tiers_t1
 rig: isaac
 scenes: [office_buddha]

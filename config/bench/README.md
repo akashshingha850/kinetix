@@ -16,4 +16,6 @@ uv run kinetix bench --matrix config/bench/<name>.yaml [--jobs N]     # results:
 
 Keys: `name` (the output folder), `rig`, `scenes`, `budgets`, `seeds`, `methods` (a name, or `{label, method, overrides}`), `overrides` (`key=value` for every cell, as on the `kinetix run` command line), `reference` (dense reference used for scoring), `densify` and `runs_from` (dense scoring only).
 
+`evaluation.yaml` is not a matrix: the N@q levels, F-score tolerance and statistics every report uses, each with its reference (methodology.md §6).
+
 New experiment: copy the closest file, change `name` and the lists. Not here yet but named in the docs: `smoke.yaml`, `ablation.yaml`, `sensing.yaml`.
