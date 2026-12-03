@@ -6,8 +6,14 @@
       "output_tokens": 0,
       "files": 60,
       "note": "semantic extraction by 2 subagents (~400k tokens), not metered"
+    },
+    {
+      "date": "2026-12-03T15:50:27.151329+00:00",
+      "input_tokens": 545040,
+      "output_tokens": 0,
+      "files": 73
     }
   ],
-  "total_input_tokens": 0,
+  "total_input_tokens": 545040,
   "total_output_tokens": 0
 }
