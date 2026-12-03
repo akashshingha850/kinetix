@@ -5,16 +5,38 @@ which order is in the checklist, [todo.md](todo.md); the steps and phases in [ro
 below are historical: the checklist is the one place that says what is still open. A number cited in a reference doc points to a run
 directory or a `results.csv`, never only to this log.
 
+## Scope, plain words, linked docs (2026-12-03)
+- [x] Labels renamed for readability: ADR-Kxx → Dxx (Decision xx), K-A–K-D → Registration, Sensing, Method, Transfer, K0–K6 → Phase
+  0–6 (docs, code comments, configs). Not renamed: author B's files, the dated reports and notes, generated graphify-out.
+- [x] [paper/scope.md](../paper/scope.md): objects vs rooms side by side, candidate room contributions R-1–R-5, options A–D (recommended B:
+  objects now, a room paper after G3). The decision stays open in [todo.md](todo.md#decisions-both-areas).
+- [x] the four contributions in plain words ([research-questions.md](../paper/research-questions.md#contributions-in-plain-words)); label glossary
+  with academic terms ([docs/glossary.md](../glossary.md)).
+- [x] Cross-references turned into relative links with heading anchors (file §n, bare §n, decisions, `[n]` citations in the paper docs);
+  the reconstruction docs, the archive and the dated reports untouched. 632 relative links, 423 anchors, 0 broken.
+- [x] Docs index in the meshmap layout ([docs/README.md](../README.md): overview, RQs, area × overview/academic/technical map);
+  labels moved to [glossary.md](../glossary.md), "Debug a run" to [Debug a run](../development.md#debug-a-run); links in two earlier entries (this
+  section, 2026-11-02) repointed there, wording unchanged. Root README: commands table and contributing.
+- [x] Docs drift sweep (skill `documentation-and-adrs`: git order, then content). Fixed: [interfaces.md §6](../interfaces.md#6-cli-kinetix-via-uv-run-kinetix-)
+  (`kinetix check` without runs is not the env check; `run --config/--explore/--out` added), [Testing](../development.md#testing) (`sim/` and
+  `bench/` unit tests; N@q/Kendall live in `bench.report`, AUC not built; bench regression `--check`/`smoke.yaml`/golden marked
+  planned). Stale but reconstruction-owned, not edited: `reconstruction/README.md` says outputs go to `results/<run>/` and that `kinetix eval`/
+  `bench` do not exist; the code writes `data/<run>/sfm/` and both exist.
+- [x] Docs root 12 → 9 files: `setup`, `testing`, `debugging` and `collaboration` merged into [development.md](../development.md)
+  (one section each, sub-headings kept, every link repointed; 601 links checked, 0 broken). Map columns are now status and plan /
+  research / implementation. "Author A / B" renamed to the acquisition / reconstruction area, "both authors" to "both areas"
+  (docs, skill, CLAUDE.md, this log; old labels in the [glossary](../glossary.md)).
+
 ## Docs consolidation and literature update (2026-12-02)
-- [x] Docs: one home per topic (docs/README.md table). The checklist moved to `docs/acquisition/todo.md` (was `acquisition/todo.md`),
+- [x] Docs: one home per topic ([docs/README.md](../README.md) table). The checklist moved to `docs/acquisition/todo.md` (was `acquisition/todo.md`),
   this log is `docs/acquisition/log.md` (was `docs/acquisition/todo.md`); `idea.md` and `work_plan.md` to `docs/archive/`; methodology
-  §8 points to the roadmap; benchmark.md §2 points to methodology §6 for N@q; publication-plan G1 aligned with roadmap S1; the root
+  §8 points to the roadmap; [benchmark.md §2](../paper/benchmark.md#2-reference-and-headline-metric) points to [methodology §6](../methodology.md#6-statistics) for N@q; publication-plan G1 aligned with roadmap S1; the root
   README is a pointer. 231 relative links checked, 0 broken.
-- [x] Literature update (5 searches: K-A registration, closest object NBV, foundation depth / mono vs stereo, benchmarks / sim-to-real,
-  rooms): report `docs/paper/research/reports/Kinetix literature update December 2026.md`; related_work.md "Update 2026-12-02" + refs
-  [66]–[84]; research-questions.md §4 status table; watch list. Verdict: K-A–K-D and N@q still open in narrow wording; ObjView-Bench is
+- [x] Literature update (5 searches: registration, closest object NBV, foundation depth / mono vs stereo, benchmarks / sim-to-real,
+  rooms): report `docs/paper/research/reports/Kinetix literature update December 2026.md`; [related_work.md](../paper/research/related_work.md) "Update 2026-12-02" + refs
+  [66]–[84]; [research-questions.md §4](../paper/research-questions.md#4-novelty-status-sweep-of-2026-12-02-extends-2026-10-08-and-2026-11-02) status table; watch list. Verdict: all four contributions and N@q still open in narrow wording; ObjView-Bench is
   NeurIPS 2026 with code (RGB-D, ties at K = 30); Hestia, ActMVS, PUN, AREA3D have code. Proposals for baselines / ablations / claim
-  wording are open decisions in todo.md.
+  wording are open decisions in [todo.md](todo.md).
 
 ## V2 reproducibility, first measurement (2026-11-05)
 - [x] `bench/v2_repeat.py`: one cell (`office_buddha`, `volumetric_ig`, seed 0, N = 40; run `261101-031020_office_buddha_volumetric_ig`),
@@ -32,17 +54,17 @@ directory or a `results.csv`, never only to this log.
   F@1 % of D 0.8164-0.8225 (mean 0.8199, std 0.0023, range **0.0061** against 0.01, **pass**; stored bench row 0.8194);
   F@0.5 % 0.7216-0.7246, precision 0.979-0.982, completeness ratio 0.700-0.708, 40/40 registered, ATE 0.109-0.115 cm, dense
   points 12404-12616. ~2.3 min per repeat. So the repeat noise of a cell is ~0.006 of F (1 scene, 1 cell, 1 budget), below the
-  0.017-0.031 that F_ref moves with the view set (methodology.md §6). Making it bit-exact is `reconstruction/sfm.py` (author B:
+  0.017-0.031 that F_ref moves with the view set ([methodology.md §6](../methodology.md#6-statistics)). Making it bit-exact is `reconstruction/sfm.py` (reconstruction area:
   sorted image ids, a fixed RANSAC seed); not needed for the V2 criterion.
-- [x] N@q proposal written into methodology.md §6 (q = 0.9 headline, F_ref per scene; `bench/q_sensitivity.py`; refs [62]–[65]),
-  pending author B.
+- [x] N@q proposal written into [methodology.md §6](../methodology.md#6-statistics) (q = 0.9 headline, F_ref per scene; `bench/q_sensitivity.py`; refs [62]–[65]),
+  pending the reconstruction area.
 - PR: `acquisition` → `main` is already open as #5 (14 commits, clean).
-- [x] `bench/report.py` computes N@q per (scene, seed) as methodology.md §6 says; it used the curve averaged over seeds before, which disagreed on 9 of 18 rows of `bench/dense` at q = 0.9 (by over 2 views, or a seed missing q). A row shows (k/n) when only k of n seeds reach q, and image reduction needs every seed to reach it. `report.md` files written before this date are stale.
+- [x] `bench/report.py` computes N@q per (scene, seed) as [methodology.md §6](../methodology.md#6-statistics) says; it used the curve averaged over seeds before, which disagreed on 9 of 18 rows of `bench/dense` at q = 0.9 (by over 2 views, or a seed missing q). A row shows (k/n) when only k of n seeds reach q, and image reduction needs every seed to reach it. `report.md` files written before this date are stale.
 
 ## Testbed: one scene first (2026-11-05)
 - [x] Scene set cut to `office_buddha` for the object testbed: `office_monster` and `office_chair` recipes deleted from `sim/scenes/`,
   `config/bench/{baselines,dense,oracle}.yaml` use `scenes: [office_buddha]`. Old bench outputs in `$KINETIX_DATA/bench/` still hold their cells.
-- [ ] Build and validate the pipeline on `office_buddha` (S1–S4; roadmap.md). No claim from one scene.
+- [ ] Build and validate the pipeline on `office_buddha` (S1–S4; [roadmap.md](../roadmap.md)). No claim from one scene.
 - [ ] S5: add scenes back to 8–10 (≥ 3 GSO/Objaverse++), incl. `office_monster` (dark, low texture) and `office_chair` (no colour):
   restore the recipes from git, rebuild with `sim/build_scene.py`, `kinetix pool make --scene <s>`, re-run the bench matrices.
   Freeze planner weights on `office_buddha` before the new scenes run.
@@ -51,23 +73,23 @@ directory or a `results.csv`, never only to this log.
 - [x] One method table, `acquisition/planner/methods.py`: loop, fixed/scored, surface (box | gt | depth), needs depth, and
   `uses_gt(method, rig)`. `kinetix/cli.py`, `planner/loop.py` and `planner/nbv.py` read it instead of testing method names
   (`DEPTH_METHODS` and the rig-name check in cli.py are gone). Behaviour unchanged; `acquisition/tests/test_methods.py`.
-  The method × rig table (oracle to real flight) is architecture.md §3a.
-- [x] Docs: `docs/README.md` (index, reading paths, how to debug a run); methodology.md §2.1 (each stage's peer-reviewed
-  evidence, refs [51]–[61] added to related_work.md, [54] and [58]–[61] still to Crossref-check); paper/research-questions.md and
-  ADR-K14 (**proposed**: RQ1–RQ4, K-A–K-D, N@q as a metric); roadmap "Steps to submission" S1–S8 by RQ.
-- [ ] Both authors accept or reject ADR-K14; on acceptance replace publication-plan.md §2 and CLAUDE.md's C1–C5 line.
-- [ ] Novelty sweep for K-A (registration-aware view planning, research-questions.md §4) before S2's result is called a contribution.
-- [x] Debug aids (docs/README.md "Debug a run"): every frame/step checked as written (`WARN` in log.txt, `summary.warnings`),
+  The method × rig table (oracle to real flight) is [architecture.md §3a](../architecture.md#3a-one-session-oracle-to-real-flight).
+- [x] Docs: `docs/README.md` (index, reading paths, how to debug a run); [methodology.md §2.1](../methodology.md#21-why-each-stage-is-built-this-way) (each stage's peer-reviewed
+  evidence, refs [51]–[61] added to [related_work.md](../paper/research/related_work.md), [54] and [58]–[61] still to Crossref-check); [paper/research-questions.md](../paper/research-questions.md) and
+  [D14](../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (**proposed**: RQ1–RQ4, Registration–Transfer, N@q as a metric); roadmap "Steps to submission" S1–S8 by RQ.
+- [ ] Both areas accept or reject [D14](../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed); on acceptance replace [publication-plan.md §2](../paper/publication-plan.md#2-contributions-paper-wording-and-the-evidence-each-needs) and [CLAUDE.md](../../CLAUDE.md)'s C1–C5 line.
+- [ ] Novelty sweep for the Registration contribution (registration-aware view planning, [research-questions.md §4](../paper/research-questions.md#4-novelty-status-sweep-of-2026-12-02-extends-2026-10-08-and-2026-11-02)) before S2's result is called a contribution.
+- [x] Debug aids ([Debug a run](../development.md#debug-a-run)): every frame/step checked as written (`WARN` in log.txt, `summary.warnings`),
   Python/numpy warnings into log.txt, a crash closes the run with `stop_reason: error` + traceback, `kinetix run --strict` raises
   at the first NaN/warning/problem, `kinetix check <runs>` gates each step (kinetix/checks.py, kinetix/tests/test_checks.py).
   First `kinetix check data/2*` (2026-11-02): 5 isaac runs of `depth_coverage` / `surface_normal` (261031-220608, -231423,
   -231433, -231556, -231615) say `uses_gt: false` but read renderer GT depth (written before methods.py): never count them as
   GT-free. 261031-213914 died without a summary; 20261028-163032 has no run.yaml (old layout).
-- [ ] Both authors decide the two-paper split (research-questions.md §6: planning paper at IROS 2027, deadline 2027-03-01;
-  reconstruction paper later); on acceptance update publication-plan §5 (shared path, own PR).
+- [ ] Both areas decide the two-paper split ([research-questions.md §6](../paper/research-questions.md#6-two-papers-planning-now-reconstruction-later-proposed-2026-11-02-needs-both-areas): planning paper at IROS 2027, deadline 2027-03-01;
+  reconstruction paper later); on acceptance update [publication-plan §5](../paper/publication-plan.md#5-timeline-and-gates) (shared path, own PR).
 
 ## Now — room photogrammetry (Warehouse, `kinetix/scenes/warehouse_room.yaml`)
-How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm`), or [architecture.md](architecture.md) §5a.
+How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm`), or [architecture.md §5a](architecture.md#5a-room-capture-method-tour-d11-d12).
 - [ ] **Config split, room height, experiments (2026-10-30)**: `acquisition/config/default.yaml` is now `common.yaml` (camera, rig,
   shared keys) + `object.yaml` (rings, orbit, object coverage/planner) or `room.yaml` (grid, tour, and `explore`, moved here), picked by
   the scene's `kind`; the merged configs are unchanged apart from the height keys below. Room height: the band follows the room,
@@ -83,7 +105,7 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   overlay twice in the Warehouse with `--explore`, then `kinetix sfm` + compare.
 - [x] **Pose + depth per frame (2026-10-27)**: `rig.save_depth` (on for room scenes, `acquisition/config/room.yaml`) saves the ZED `depth_registered` of every
   keyframe to `data/<run>/depth/<idx>.npy` (float32 m, NaN/inf = no return, matched to the image by stamp) and records it in
-  `frames.jsonl` (`depth`, `depth_source: zed`); recorded only, never a planner input (interfaces.md §4, data-format.md §3). Old `data/` purged
+  `frames.jsonl` (`depth`, `depth_source: zed`); recorded only, never a planner input ([interfaces.md §4](../interfaces.md#4-ros-2-interface-t2t3-acquisitionrigmavrospy), [data-format.md §3](../data-format.md#3-run--datarun_id)). Old `data/` purged
   (26 runs, 38 GB). Tour `data/20261027-001233_warehouse_room_tour_mavros_s0`: 314 keyframes, 98 m, 313 with depth (frame 0 got none: fixed
   after the flight, the first keyframe now waits for a depth message; not re-flown), 89 % valid depth pixels, median range 9.2 m;
   SfM 314/314 registered, 21.9 k points, reproj 0.64 px, ATE 14.5 cm vs GT (median 8.4); EKF2 vs GT 0.45 m RMS (yaw mean 1.6 deg);
@@ -96,14 +118,14 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   The default `roi_coverage` (stop-and-shoot) crashed into a wall in the same room on bisg's then GEN_3 VIO (2-4 m drift over a long
   flight; bisg sim ZED is GEN_1 since): use `METHOD=tour` for rooms, `scripts/room_scan.sh` still defaults to `roi_coverage`.
 - Reconstruction (SfM fixes, dense, GT mesh, depth-aided) moved to [reconstruction/todo.md](../reconstruction/todo.md) (2026-10-28,
-  [collaboration.md](../collaboration.md)); this file is acquisition (explore, planning, flight)
+  [Working together](../development.md#working-together)); this file is acquisition (explore, planning, flight)
 - [ ] Tour: re-plan online from the keyframes' real coverage (dry 0.91 vs flown 0.79: the drone lags the carrot in turns)
 - [ ] Tour: try cruise 1.5 m/s and size it against motion blur on the real ZED (exposure × speed / GSD)
-- [x] Tour on an unknown room (2026-10-24, dry rig): `--explore` maps the ZED depth at the EKF2 pose, fits the room box + obstacles and tours that (ADR-K13, architecture §5b).
+- [x] Tour on an unknown room (2026-10-24, dry rig): `--explore` maps the ZED depth at the EKF2 pose, fits the room box + obstacles and tours that ([D13](../decisions.md#d13--unknown-rooms-explore-with-the-zed-depth-at-the-ekf2-pose-fit-the-room-then-tour-2026-10-24-accepted-dry-rig-only), [architecture §5b](architecture.md#5b-unknown-rooms-explore-then-tour-d13)).
   Warehouse (dry rig, no drift): 27 views / 124 m, walls within 0.04 m. **Flown twice on the sim (2026-10-24): not reliable.** EKF2 drifts 0.2-1 m in the
   first 5 min, the fit came out 1.3-1.6 m off with 15-30 false obstacles, and the second run's tour crashed the drone (EKF2 diverged at minute 14).
   Guards added (stall / divergence abort, 240 s exploration budget, no tour on an unfitted room). Pose fixed on the bisg side 2026-10-26 (Manhattan
-  compass + ZED velocity fusion, ADR-K13): EKF2 max 0.62-0.98 m vs 1.50-2.73 m, worst wall 0.66-1.04 m vs 2.41-4.11 m over two flights each; still no tour
+  compass + ZED velocity fusion, [D13](../decisions.md#d13--unknown-rooms-explore-with-the-zed-depth-at-the-ekf2-pose-fit-the-room-then-tour-2026-10-24-accepted-dry-rig-only)): EKF2 max 0.62-0.98 m vs 1.50-2.73 m, worst wall 0.66-1.04 m vs 2.41-4.11 m over two flights each; still no tour
   (20-view budget, large-room limit below; walls ~1 m off from the sim ZED's far depth)
 - [x] Explore views are keyframes (2026-10-27): they go to `frames.jsonl` for `kinetix sfm` and count as coverage before the tour is planned, so the
   tour flies the gaps (Warehouse dry: 16 viewpoints / 73 m / est. 83 s vs 24 / 101 m / 116 s). Not flown yet.
@@ -148,7 +170,7 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   bisg back on baro height (`EKF2_HGT_REF 0`), two more flights on one boot (`104849`, `105507`): xy 0.09/0.16/0.23 and
   0.15/0.29/0.36 m, z p90 0.15 / 0.11 m (no start-up ramp, mid-flight wander), yaw max 0.8 / 1.7 deg; again no tour (y+ seen
   4 % / 7 %; walls 4.48 / 0.29 m). New pace 0/3 tours vs `100033` 1/1: the 20-view large-room limit below, or the pace; not separated
-- [x] Explore view score knows the room (2026-10-28, ADR-K13 amendment): `explore.face_weight` 25 per m^2 of the fitted room's unseen
+- [x] Explore view score knows the room (2026-10-28, [D13](../decisions.md#d13--unknown-rooms-explore-with-the-zed-depth-at-the-ekf2-pose-fit-the-room-then-tour-2026-10-24-accepted-dry-rig-only) amendment): `explore.face_weight` 25 per m^2 of the fitted room's unseen
   faces / obstacle sides / small blobs in view (`face_targets`), no closed/stable stop while a blob is pending, and the fit's obstacle
   band starts at most one slice below the fitted floor (a floor smeared 0.6 m deep became an 18 x 25 m obstacle). nbv_bench (dry):
   Warehouse 8 starts, weakest wall/floor median 0.20 -> 0.56, gate 6/8 -> 7/8, 100 -> 78 m; small rooms: same obstacles, room12 16.6 -> 8.8 m,
@@ -216,8 +238,8 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   and `acquisition/rig/mavros.py`, which need pycolmap / ROS). Removed the dead code that was left (`yaw_of_R`, `FACES`, three unused locals) and the unused `scipy` dependency
   (pyproject + uv.lock, nothing else locked depends on it); deleted the 131 GB rosbag of the stuck 20261022-092516 run (data/ 161 -> 31 GB). Output unchanged: 54 tests
   and every method x scene dry run (7 runs, frames + steps + explore report) are byte-identical to before. Kept on purpose: `torch`/`open3d`/`trimesh`/`transformers`
-  (not imported yet, planned for K2+; the Docker image already skips them), the `RigCaps` stereo/depth fields (ADR-K07 sensing modes)
-- [x] NBV benchmark (2026-10-26, `acquisition/tests/nbv_bench.py`): prediction vs flown outcome, baselines + oracle, parameter sweep; six fixes (ADR-K13)
+  (not imported yet, planned for Phase 2+; the Docker image already skips them), the `RigCaps` stereo/depth fields ([D07](../decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted) sensing modes)
+- [x] NBV benchmark (2026-10-26, `acquisition/tests/nbv_bench.py`): prediction vs flown outcome, baselines + oracle, parameter sweep; six fixes ([D13](../decisions.md#d13--unknown-rooms-explore-with-the-zed-depth-at-the-ekf2-pose-fit-the-room-then-tour-2026-10-24-accepted-dry-rig-only))
 - [ ] Explore, large rooms: no strategy closes the Warehouse in 20 views (level camera, 8 m range, 9 m ceiling); a camera pitch-up sweep or a larger budget
 - [ ] Explore: validate on a flight (depth latency while moving is irrelevant, stop-and-shoot), then tune `explore.depth_range_m` / `clearance` / `closed_target` on real ZED depth; dense room with obstacles (the emptied Warehouse has none)
 - [ ] Long flights drift (bisg VIO: 2.4 m over 416 m; a 108 m tour stays at 0.19 m RMS). Since 2026-10-26 the sim holds its heading
@@ -225,13 +247,13 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
 - [x] Sim ZED depth vs range, measured 2026-10-27 (run `20261027-164441`, every 8th pixel of 28 views vs the ray's true distance to the
   room box at the GT camera pose): reads LONG up to 10 m (+9 % at 1-3 m, +4 % at 5-7 m, +2 % at 8 m), short beyond (-5 % at 12-15 m,
   -11 % at 15-16 m). Within explore's 8 m range walls land slightly outward, not inward
-- [ ] Paper scope: C1-C5 are written for objects; decide whether rooms become the target or a second scene class (ADR-K11, ADR-K12).
+- [ ] Paper scope: C1-C5 are written for objects; decide whether rooms become the target or a second scene class ([D11](../decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted), [D12](../decisions.md#d12--rooms-plan-the-tour-before-take-off-fly-it-continuously-triangulate-at-the-rig-poses-2026-10-18-accepted)).
   Room scoping review 2026-10-28: `paper/research/reports/room-photogrammetry-scoping-review.md` (closest prior work: ICON drone; open: acquisition
   geometry vs accuracy under VIO drift, fewest images / shortest flight at a stated accuracy, stereo depth for planning vs reconstruction)
 - [ ] `--rig mavros` start once aborted "MAVROS not connected after 30 s sim" with the topics visible (DDS discovery; retry passed),
   and the process segfaulted (rc 139) on that exit
 
-## Next (K1)
+## Next (Phase 1)
 - [x] **T1 without flight (2026-10-31):** `sim/render_server.py` (batch + serve) + rig `isaac` (`acquisition/rig/isaac_render.py`,
   `scripts/render_server.sh`): every view rendered at the exact pose, a 20-view run in ~4 s instead of a 3-6 min flight + sim restart.
   The reference flights aim at. `office_buddha`, seed 0, points of the sparse model vs the GT statue (median / share within 1 cm):
@@ -273,13 +295,13 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   (depth patches all round, e.g. from the coarse orbit as in surface_normal) with the strict rule, measured against the oracle
 - [x] Method `surface_normal` (planner/surface.py, the benchmark's explore_exploit after Liu 2026): flown 2026-10-31
   (`261031-214529`, 8 coarse + 12 close views at 0.71-0.81 m, transits round the object, all views inside the scene rules)
-- [ ] Review ADR-K10 (pools with SDK depth via the twin); if accepted, `render_server.py --zed-depth` builds on bisg's
+- [ ] Review [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) (pools with SDK depth via the twin); if accepted, `render_server.py --zed-depth` builds on bisg's
   `docker/sim/tools/zed_pool_probe.py` pattern
-- [ ] Review the ROS 2 pipeline proposal (`docs/acquisition/ros-pipeline.md`, ADR-K09). On acceptance, move its §3/§4 tables into interfaces.md §4/§5
-- [ ] Review the doc set; answer Q1 (mount pitch), Q2 (object set), Q6 (T0 stereo source): architecture.md §12
+- [ ] Review the ROS 2 pipeline proposal (`docs/acquisition/ros-pipeline.md`, [D09](../decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed)). On acceptance, move its §3/§4 tables into [interfaces.md §4](../interfaces.md#4-ros-2-interface-t2t3-acquisitionrigmavrospy)/§5
+- [ ] Review the doc set; answer Q1 (mount pitch), Q2 (object set), Q6 (T0 stereo source): [architecture.md §12](../architecture.md#12-open-questions)
 - [ ] Review the contribution wording C1–C5 (`paper/publication-plan.md` §2) and the venue plan (§5)
 - [ ] Check asset licences (SimReady, Objaverse++, GSO, OmniObject3D) before fixing the object set
-- [ ] Arrange the real-object scanner for K6 GT (Q4), needed by G3
+- [ ] Arrange the real-object scanner for Phase 6 GT (Q4), needed by G3
 - [ ] Move `kinetix/scenes/` to `$KINETIX_DATA` (`KINETIX_DATA=/opt/kinetix-data` set in workstation A's `.env` 2026-10-31; the
   room scenes still live in git)
 - [x] Switch `tool.uv.package = true` (2026-10-28, hatchling backend): `uv run pytest` 59 passed, `uv run python -m kinetix` works
@@ -287,7 +309,7 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   config), `reconstruction/` (old `offline/`), flights `data/` (was `runs/`), outputs `results/<run>/<method>/` (was `<run>/sfm/offline/`),
   tests next to the code; `kinetix/tests/test_boundaries.py` replaces the two import tests (which passed vacuously on a missing folder).
   MRGCS `kinetix_bridge.py` follows. 58 passed (uv and the kinetix image). docs/ follows the same split: shared docs at the top,
-  `acquisition/` (architecture §5-8 split out, ros-pipeline, todo), `reconstruction/` (pipeline = old architecture §9, todo),
+  `acquisition/` ([architecture §5-8](architecture.md#5-the-session-loop) split out, ros-pipeline, todo), `reconstruction/` (pipeline = old architecture §9, todo),
   `paper/` (publication-plan, benchmark, research/ with space-free names); 91 relative links checked
 - [x] Q3 (2026-10-31): bisg mounts `SCENES_DIR` (= `$KINETIX_DATA/scenes`) read-only at `/scenes`; a scene's `bisg.yaml` locator is
   `-c` / `SIM_SCENARIO`. The kinetix container mounts `$KINETIX_DATA` at its host path (docker/compose.yaml)
@@ -307,8 +329,8 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   no-anchor on Buddha). Dense results (2026-11-01, `bench/dense` + `bench/oracle`): V1 F_ref 0.86–0.93 (Chair never reaches
   0.9: q relative to F_ref is open), V3 coverage → completeness ρ 0.76 (`k_min` 3, passes), overlap → registered ρ 0.24 (fails),
   V4 fails (oracle ≥ best non-GT in 1 of 24 cells: it spreads views and loses them in SfM). Next: a registration model that
-  predicts SfM registration (methodology §8 2b), re-run the oracle, then V5a with online-sized anchors, ReconState (V5c)
-- [x] **K2 harness + first baseline matrix (2026-11-01, roadmap reformed the same day):** `kinetix pool make` (ring-stack pool, 192
+  predicts SfM registration ([methodology §8](../methodology.md#8-order-of-work-to-the-flight-gate) 2b), re-run the oracle, then V5a with online-sized anchors, ReconState (V5c)
+- [x] **Phase 2 harness + first baseline matrix (2026-11-01, roadmap reformed the same day):** `kinetix pool make` (ring-stack pool, 192
   views, ~90 s/scene) + rig `pool` (T0), `kinetix eval` (reconstruction/metrics.py, evaluate.py), `kinetix bench` (bench/matrix.py,
   report.py: budget prefixes, N@q, image reduction, Kendall's tau), baselines `orbit_rings`, `fvs`, `volumetric_ig`, bench seeds,
   scenes `office_monster` + `office_chair` (Smithsonian CC0, on a plinth). `config/bench/baselines.yaml`: 3 scenes x 9 methods x
@@ -330,7 +352,7 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
   † reads GT (oracle surface, or rendered GT depth). Readings: (1) **N@q is not measurable yet**: on sparse points F keeps rising
   with the image count, so nothing reaches 0.9 x F_ref by 80 views except volumetric_ig on the monster (N@0.9 = 57); densify first
   (reconstruction todo). (2) **Spread views do not register**: `fvs` / `orbit_rings` at 5-20 views are 30-90 deg apart and incremental
-  SfM chains 0-40 % of them (eval_valid false = F 0); the matchability-aware planners register from N = 5. (3) **The K2 oracle check
+  SfM chains 0-40 % of them (eval_valid false = F 0); the matchability-aware planners register from N = 5. (3) **The Phase 2 oracle check
   fails**: neither coverage_oracle beats every baseline (lenient misleads, strict stops at ~14 views: no view keeps 50 % overlap),
   so the coverage model, not the evaluation, is what is wrong; volumetric_ig with GT depth is the best method on all three scenes.
   (4) office_chair (no colour texture) is hard for everyone (F_ref 0.40). (5) T0 vs T1 (`config/bench/tiers_t1.yaml`, office_buddha,
@@ -343,12 +365,12 @@ How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm
 
 ## Done
 - [x] Fast room capture: method `tour` (set cover + TSP + continuous keyframes) and known-pose SfM. Flown 2026-10-18: 2.0 min of drone
-  time, 108 m, 403 keyframes, SfM 403/403, ATE 8.2 cm vs GT (`data/20261018-152242_warehouse_room_tour_mavros_s0`). ADR-K12
+  time, 108 m, 403 keyframes, SfM 403/403, ATE 8.2 cm vs GT (`data/20261018-152242_warehouse_room_tour_mavros_s0`). [D12](../decisions.md#d12--rooms-plan-the-tour-before-take-off-fly-it-continuously-triangulate-at-the-rig-poses-2026-10-18-accepted)
 - [x] Room scenes + inside-out NBV + `kinetix sfm` + MCAP rosbag per flight. Flown 2026-10-17: 71 images, 28 min wall, SfM 47/71,
-  ATE 8.8 cm. ADR-K11
+  ATE 8.8 cm. [D11](../decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)
 - [x] Camera loss (`no_image`) aborts and lands at once (2026-10-18; before, the session retried 95 s after the ZED wrapper died)
 - [x] Sim room = bisg's Warehouse (2026-10-17); `simple_room_blocks` needs bisg `world: Simple Room` and has no blocks there now
 - [x] Sim NBV demo on the bisg twin (2026-10-11): object loop, rigs `dry` + `mavros`, 7 images, 96.5 % proxy coverage, camera pose vs
   GT 1.8–3.3 cm
-- [x] K0 doc set, Python env, mono-vs-stereo study (ADR-K07), novelty search (C1–C5), references cross-checked (49 DOIs),
-  Q6 tested in bisg (ADR-K10), ROS 2 pipeline proposal (ADR-K09) — 2026-10-08..10
+- [x] Phase 0 doc set, Python env, mono-vs-stereo study ([D07](../decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted)), novelty search (C1–C5), references cross-checked (49 DOIs),
+  Q6 tested in bisg ([D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed)), ROS 2 pipeline proposal ([D09](../decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed)) — 2026-10-08..10

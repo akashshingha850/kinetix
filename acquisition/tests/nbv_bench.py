@@ -1,4 +1,4 @@
-"""NBV benchmark (ADR-K13): is the exploration's next-best-view accurate, and cheap enough?
+"""NBV benchmark (decision D13): is the exploration's next-best-view accurate, and cheap enough?
 
     python3 acquisition/tests/nbv_bench.py [prediction] [e2e] [sweep] [--quick] [--out data/nbv_bench]
 

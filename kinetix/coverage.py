@@ -1,9 +1,9 @@
 """CoverageState: a GT-free photogrammetric coverage model over a proxy surface.
 
-Stand-in for `recon/state.py` (pycolmap ReconState, K1) so the NBV loop can run before SfM exists. The planner knows only the
+Stand-in for `recon/state.py` (pycolmap ReconState, Phase 1) so the NBV loop can run before SfM exists. The planner knows only the
 scene file, so the surface is approximated by boxes, sampled every `spacing` m:
 - object scenes: the ROI box's side and top faces (outward normals);
-- room scenes (ADR-K11): the room box's inner walls, floor and ceiling (inward normals) plus the outer faces of the `no_fly`
+- room scenes (decision D11): the room box's inner walls, floor and ceiling (inward normals) plus the outer faces of the `no_fly`
   obstacles that are not flush with the room (no bottoms, no faces against a wall). Floor under an obstacle is dropped.
 
 A surface point is **observed** by a frame when it projects into the image, lies in the depth range, faces the camera
@@ -45,7 +45,7 @@ def box_surface(box: Box, spacing: float, bottom: bool = False, inward: bool = F
 
 
 def room_surface(room: Box, obstacles, spacing: float, flush: float = 0.15) -> tuple[np.ndarray, np.ndarray]:
-    """Inner faces of the room (floor and ceiling included) + the visible outer faces of the obstacles (ADR-K11)."""
+    """Inner faces of the room (floor and ceiling included) + the visible outer faces of the obstacles (decision D11)."""
     P, N = box_surface(room, spacing, bottom=True, inward=True)
     keep = np.ones(len(P), dtype=bool)
     for b in obstacles:                                   # floor (and walls) hidden under/behind an obstacle
@@ -142,7 +142,7 @@ class CoverageState:
         self.border = border
         self.occluders = tuple(occluders)
         self.min_overlap = float(min_overlap)              # fraction of the view already seen matchably (SfM connectivity)
-        self.min_shared = int(min_shared)                  # ... or an absolute number of such points (room scenes, ADR-K11)
+        self.min_shared = int(min_shared)                  # ... or an absolute number of such points (room scenes, decision D11)
         self.k_min = max(2, int(k_min))                    # frames a point needs to count as covered
         self.occlusion = occlusion
         self.rays = np.zeros((len(self.P), max_views, 3))   # unit rays point -> camera of the observing frames

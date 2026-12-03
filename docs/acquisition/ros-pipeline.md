@@ -1,19 +1,19 @@
 # ROS 2 pipeline and topic budget
 
-Status: **proposed** (ADR-K09, [decisions.md](../decisions.md)). Once it is accepted, the tables in §3 and §4 replace
-[interfaces.md](../interfaces.md) §4 and §5, and this file keeps only the rationale and the budget.
-Verification: design only (static reading of the bisg contract and `docker/zed/zed.yaml`). Nothing here has run on a live graph. §8 lists what to measure.
+Status: **proposed** ([D09](../decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed), [decisions.md](../decisions.md)). Once it is accepted, the tables in §3 and §4 replace
+[interfaces.md §4](../interfaces.md#4-ros-2-interface-t2t3-acquisitionrigmavrospy) and [§5](../interfaces.md#5-t1-render-server-simrender_serverpy--acquisitionrigisaac_renderpy), and this file keeps only the rationale and the budget.
+Verification: design only (static reading of the bisg contract and `docker/zed/zed.yaml`). Nothing here has run on a live graph. [§8](#8-changes-against-interfacesmd-and-open-measurements) lists what to measure.
 
 ## 1. Principles
 
 1. **ROS at the edges.** `acquisition/planner/`, `acquisition/mapping/` and `kinetix/` stay pure Python (the dependency rule in
-   architecture.md §4 does not change). ROS lives in thin nodes and in one rig client, `acquisition/rig/ros.py`.
+   [architecture.md §4](../architecture.md#4-module-map) does not change). ROS lives in thin nodes and in one rig client, `acquisition/rig/ros.py`.
    The scorers query `ReconState` as numpy in-process. Putting that query on the wire would cost a copy per candidate and add nothing.
 2. **One pattern per interaction** (ROS 2 rule: a stream is a topic, a quick request is a service, and a long cancelable task is an action).
    "Fly there" takes seconds and must be cancelable, so it is an **action**. "Give me the next frame after t" is a **service**.
    Topics are only for streams and for observability.
-3. **Pixels cross a process boundary once per capture**, never as a 30 Hz stream (§5). Zero-copy is an
-   upgrade path for the `snapshot` node only, behind the same interface (§5a).
+3. **Pixels cross a process boundary once per capture**, never as a 30 Hz stream ([§5](#5-bandwidth-budget-why-lazy-snapshots)). Zero-copy is an
+   upgrade path for the `snapshot` node only, behind the same interface ([§5a](#5a-zero-copy-when-and-which-mechanism)).
 4. **One rig interface for T1, T2 and T3.** The Isaac render server and the MAVROS/ZED nodes expose the same
    `goto` action and `snapshot` service. `IsaacRenderRig` and `MavrosRig` merge into one client, `RosRig`.
 5. **Generic, adoptable pieces.** `goto` and `snapshot` use no Kinetix types (they carry no pool ids, scores or run dirs).
@@ -41,7 +41,7 @@ Verification: design only (static reading of the bisg contract and `docker/zed/z
 ```
 
 `goto` and `snapshot` are two small processes, or two components in one container. They stay separate so that
-K5 capture-on-the-move can call `snapshot` without `goto`, and bisg can take `goto` without `snapshot`.
+Phase 5 capture-on-the-move can call `snapshot` without `goto`, and bisg can take `goto` without `snapshot`.
 
 ## 3. Interfaces Kinetix provides
 
@@ -143,13 +143,13 @@ Images stay **lossless** (`sensor_msgs/Image`, never JPEG `CompressedImage`) bec
 PNG transport is the only allowed compression, and only if Wi-Fi proves too slow.
 
 Lazy subscription costs reader discovery plus one frame period per snapshot (an estimate, not a measurement). The settle
-time is 1 s, so this should not lengthen a capture. If it does (§8), subscribe while `goto` reports `dist_m < 2·tol_pos_m`.
+time is 1 s, so this should not lengthen a capture. If it does ([§8](#8-changes-against-interfacesmd-and-open-measurements)), subscribe while `goto` reports `dist_m < 2·tol_pos_m`.
 
 ## 5a. Zero-copy: when, and which mechanism
 
 Lazy snapshots already remove the 30 Hz stream. What is left is **one 6–21 MB copy per view**, a few tens of ms (estimate)
 against a 1 s settle and seconds of SfM per step. Zero-copy is not needed for stop-and-shoot (v1). It becomes worth doing for
-K5 capture-on-the-move (a continuous 15–30 Hz stream into the selector) or if §8 item 2 measures a slow snapshot.
+Phase 5 capture-on-the-move (a continuous 15–30 Hz stream into the selector) or if §8 item 2 measures a slow snapshot.
 
 | Mechanism | Works here? | Why |
 |---|---|---|
@@ -199,12 +199,12 @@ Changes once accepted:
   Setpoint streaming moves from `MavrosRig` into the `goto` node.
 - §5: the T1 render topics (`goal` / `image` / `camera_info` / `depth`, request id in the stamp) become the same
   `kinetix/goto` + `kinetix/snapshot` (teleport, render `settle_frames`, reply).
-- architecture.md §4: `acquisition/rig/isaac_render.py` + `acquisition/rig/mavros.py` → `acquisition/rig/ros.py` (`RosRig`) + `ros/` nodes `goto.py`,
+- [architecture.md §4](../architecture.md#4-module-map): `acquisition/rig/isaac_render.py` + `acquisition/rig/mavros.py` → `acquisition/rig/ros.py` (`RosRig`) + `ros/` nodes `goto.py`,
   `snapshot.py` + the `kinetix_msgs` package. The dependency rule is unchanged: only `acquisition/rig/ros.py` and `ros/` import `rclpy`.
 
-To measure at K4 (L2/L3 on the sim graph; none of this is verified yet):
+To measure at Phase 4 (L2/L3 on the sim graph; none of this is verified yet):
 1. `ros2 topic info -v` on the ZED image topics and `mavros/local_position/odom`: the offered QoS and the frame ids.
-2. Lazy-snapshot latency (request → reply) over 50 captures with CycloneDDS. If p95 > 0.3 s, use the pre-arm variant (§5).
+2. Lazy-snapshot latency (request → reply) over 50 captures with CycloneDDS. If p95 > 0.3 s, use the pre-arm variant ([§5](#5-bandwidth-budget-why-lazy-snapshots)).
 3. Loss rate of a 6 MB `Snapshot` reply and of best-effort 8 MB frames over loopback with `rmem_max` = 16 MB (bisg `docs/setup.md`).
 4. The whitelist test: for each sensing preset, the subscriptions the snapshot node actually creates.
 5. On hardware: snapshot reply time over the planned Wi-Fi link, if the session runs on a ground station rather than on the Jetson.
@@ -222,29 +222,29 @@ ROS 2 is used **only where the platform already speaks it**: T1, T2 and T3. T0, 
 | Non-ROS RPC for T1 only (render server) | possible, not chosen | T1 needs no ROS. Serving the same `goto`/`snapshot` as T2 makes one client cover T1–T3, at the cost of one render-sized message per request. |
 | `rmw_zenoh` / `zenoh-bridge-ros2dds` | keep for T3 | If the session runs on a ground station, DDS discovery over Wi-Fi is the classic failure. Bridging only the `kinetix/*` interfaces with Zenoh is the fallback, and it does not touch bisg's RMW. Decide after §8 item 5. |
 
-The real throughput limits are elsewhere: SfM re-runs each step (`acquisition/mapping/state.py` v2, K5), the sim at 0.3–0.5× real time (bisg M8)
+The real throughput limits are elsewhere: SfM re-runs each step (`acquisition/mapping/state.py` v2, Phase 5), the sim at 0.3–0.5× real time (bisg M8)
 and flight plus settle time per view. Transport choice should not move ahead of those.
 
 ## 10. ZED SDK modules worth using (beyond images, depth and odometry)
 
 Checked against the wrapper bisg runs (`docker/zed/zed.yaml`, wrapper services under `zed/zed_node/`). The rule stays
-the same: ZED point cloud, mapping and odometry are never **method inputs** (ADR-K07). The items below are tooling for experiments and setup,
+the same: ZED point cloud, mapping and odometry are never **method inputs** ([D07](../decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted)). The items below are tooling for experiments and setup,
 or they feed a component that already exists.
 
 | Module / service | Use in Kinetix | Fit |
 |---|---|---|
-| **SVO recording** (`start_svo_rec` / `stop_svo_rec`, `set_svo_frame`) | Record every T2/T3 session (and K6 dense captures) as SVO. Replaying it through the full SDK gives depth in any mode (NEURAL vs NEURAL_PLUS), tracking and frame-exact re-extraction offline. The real-data half of the depth study and real pools then come from one recording, and failed runs can be re-analysed without re-flying. **Available:** `./bisg zed record start [NAME] [lossless|h264|h265]` / `record stop` (→ `$ARCHIVE_DIR/svo/`); verified in the sim 2026-10-10, where the `.svo2` replays offline through pyzed with depth recomputed. | **adopt** (K4 for T2, K6 for T3) |
-| **Depth confidence** (`depth.publish_depth_confidence`) | `DepthSource.depth()` must return a 0..1 confidence. `stereo_zed` reads `confidence/confidence_map` instead of inventing one: confidence = 1 − c/100 (0–100, **higher = less confident**; depth above `depth_confidence` = 95 is already NaN; checked live 2026-10-10). Lazy-subscribed by `snapshot` only in `plan_depth: stereo`. **Available:** advertised by default in bisg's zed.yaml, with a contract row. | **adopt** (K4) |
-| **Area memory** (`area_memory`, `save_area_memory`, `area_file_path`) | Relocalise each real flight in the same `.area` map of the lab. Every T3 run of an object then shares one frame, so the ROI box and the no-fly boxes are defined once and runs are directly comparable. This is a bisg navigation setting (zed.yaml) used on the hardware day. | **adopt** for T3 (K6) |
-| **Floor alignment** (`positional_tracking.floor_alignment`) | The world z origin is set on the floor, so `scene.yaml` altitude limits mean "above the floor" on hardware as in sim. | try at K6 |
-| **Custom object detection** (`custom_onnx_file`, YOLO ONNX; `enable_obj_det`) | Bootstrap the ROI box of a real object (3D box with tracking) before the seed views, instead of measuring it by hand. It is setup only: it runs once, the result is written into `scene.yaml` and reported, and it is never called during planning. | optional (K6) |
+| **SVO recording** (`start_svo_rec` / `stop_svo_rec`, `set_svo_frame`) | Record every T2/T3 session (and Phase 6 dense captures) as SVO. Replaying it through the full SDK gives depth in any mode (NEURAL vs NEURAL_PLUS), tracking and frame-exact re-extraction offline. The real-data half of the depth study and real pools then come from one recording, and failed runs can be re-analysed without re-flying. **Available:** `./bisg zed record start [NAME] [lossless|h264|h265]` / `record stop` (→ `$ARCHIVE_DIR/svo/`); verified in the sim 2026-10-10, where the `.svo2` replays offline through pyzed with depth recomputed. | **adopt** (Phase 4 for T2, Phase 6 for T3) |
+| **Depth confidence** (`depth.publish_depth_confidence`) | `DepthSource.depth()` must return a 0..1 confidence. `stereo_zed` reads `confidence/confidence_map` instead of inventing one: confidence = 1 − c/100 (0–100, **higher = less confident**; depth above `depth_confidence` = 95 is already NaN; checked live 2026-10-10). Lazy-subscribed by `snapshot` only in `plan_depth: stereo`. **Available:** advertised by default in bisg's zed.yaml, with a contract row. | **adopt** (Phase 4) |
+| **Area memory** (`area_memory`, `save_area_memory`, `area_file_path`) | Relocalise each real flight in the same `.area` map of the lab. Every T3 run of an object then shares one frame, so the ROI box and the no-fly boxes are defined once and runs are directly comparable. This is a bisg navigation setting (zed.yaml) used on the hardware day. | **adopt** for T3 (Phase 6) |
+| **Floor alignment** (`positional_tracking.floor_alignment`) | The world z origin is set on the floor, so `scene.yaml` altitude limits mean "above the floor" on hardware as in sim. | try at Phase 6 |
+| **Custom object detection** (`custom_onnx_file`, YOLO ONNX; `enable_obj_det`) | Bootstrap the ROI box of a real object (3D box with tracking) before the seed views, instead of measuring it by hand. It is setup only: it runs once, the result is written into `scene.yaml` and reported, and it is never called during planning. | optional (Phase 6) |
 | Plane detection (`plane` at a clicked point) | The table-top plane under the object gives the ROI's bottom face. Needs an operator click, so it is manual setup only. | optional |
 | Spatial mapping (`enable_mapping`) | Already the `zed_mapping` baseline (a separate script). Not an input. | baseline only |
 | Streaming (`enable_streaming`, H.264/H.265) | Would run the SDK and Kinetix on the workstation during T3. Rejected for capture: the codec is lossy and SfM accuracy is the measured quantity. Use SVO (lossless option) instead. | no |
-| Body tracking / people detection | Pause the session if a person enters the workspace (indoor flights). This is a safety convenience, not part of the method. | later (K6, if wanted) |
+| Body tracking / people detection | Pause the session if a person enters the workspace (indoor flights). This is a safety convenience, not part of the method. | later (Phase 6, if wanted) |
 | Region of interest (`set_roi`) | Masks props and legs. With the forward mount at x = 0.18 m they are out of view. | not needed |
 
-**SDK depth on pools (Q6), tested 2026-10-10 → ADR-K10.** bisg's probe (`sim/tools/zed_pool_probe.py`, results in bisg
+**SDK depth on pools (Q6), tested 2026-10-10 → [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed).** bisg's probe (`sim/tools/zed_pool_probe.py`, results in bisg
 `docs/zed-sdk-sim.md`) teleported a kinematic ZED_M twin through 28 warehouse views while streaming it to the real wrapper. The SDK accepts
 every jump. After each teleport it delivers 2 stale frames (~0.1 s), then settles in 0.22 s median (0.54 s worst). Median relative error is 0.35 % at 0.3–2 m,
 0.65 % at 2–5 m, 1.8 % at 5–10 m and 3.9 % at 10–15 m; > 99.7 % valid pixels below 10 m; revisits agree within 0.5–0.8 %. At 0.7 s per view,

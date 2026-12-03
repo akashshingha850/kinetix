@@ -1,4 +1,4 @@
-# K2 baseline matrix (roadmap K2 exit test, paper/benchmark.md §1): `uv run kinetix bench --matrix config/bench/baselines.yaml`.
+# Phase 2 baseline matrix (roadmap Phase 2 exit test, paper/benchmark.md §1): `uv run kinetix bench --matrix config/bench/baselines.yaml`.
 # T0 (pool rig): render the pools first, `kinetix pool make --scene <s>` per scene. Results in $KINETIX_DATA/bench/baselines/.
 # N@q levels, F tolerance, statistics and their references: config/bench/evaluation.yaml
 name: baselines

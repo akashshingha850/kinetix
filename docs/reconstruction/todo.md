@@ -1,7 +1,7 @@
 # Todo: reconstruction
 
-Owner: author B ([collaboration.md](../collaboration.md)). Code in `reconstruction/`, results in `data/<run>/<method>/metrics.json`, compared
-on the frozen benchmark runs listed in collaboration.md. Acquisition work is in [acquisition/todo.md](../acquisition/todo.md); its flight notes hold the SfM numbers so far.
+Owner: the reconstruction area ([Working together](../development.md#working-together)). Code in `reconstruction/`, results in `data/<run>/<method>/metrics.json`, compared
+on the frozen benchmark runs listed in development.md (Working together). Acquisition work is in [acquisition/todo.md](../acquisition/todo.md); its flight notes hold the SfM numbers so far.
 
 ## Now
 - [x] `reconstruction/metrics.py` + `evaluate.py` + `kinetix eval` (2026-11-01, built by acquisition for the K2 bench; review): sparse

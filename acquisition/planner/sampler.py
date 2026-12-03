@@ -1,6 +1,6 @@
 """Candidate camera poses, 4-DoF (x, y, z, yaw) with the mount's fixed pitch (architecture.md §4 sampler.py):
 - object scenes: a ring stack around the ROI, every view looking at the ROI centre's vertical axis;
-- room scenes (ADR-K11): a grid filling the workspace, every position with `n_yaw` evenly spaced headings."""
+- room scenes (decision D11): a grid filling the workspace, every position with `n_yaw` evenly spaced headings."""
 from __future__ import annotations
 
 import numpy as np

@@ -1,4 +1,4 @@
-# T1 half of the T0 <-> T1 tier comparison (roadmap K4 exit test "T1 within 0.05 F of T0", C4). One scene per render server.
+# T1 half of the T0 <-> T1 tier comparison (roadmap Phase 4 exit test "T1 within 0.05 F of T0", C4). One scene per render server.
 #   scripts/render_server.sh serve office_buddha                                    (stop the flight sim first)
 #   docker compose --env-file .env -f docker/compose.yaml run --rm kinetix python3 -m kinetix bench \
 #       --matrix config/bench/tiers_t1.yaml --jobs 1 --sessions-only                (ROS; --jobs 1: one render server, one client)

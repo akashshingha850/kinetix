@@ -10,7 +10,7 @@ from kinetix.types import Candidate
 
 class RoiCoverageScorer:
     """Photogrammetric coverage gain on the ROI proxy surface (recon/coverage.py). GT-free: reads only the scene ROI and
-    the frames captured so far. A stand-in until the K3 scorers (sfm_uncertainty, depth_frontier, combo) exist."""
+    the frames captured so far. A stand-in until the Phase 3 scorers (sfm_uncertainty, depth_frontier, combo) exist."""
     name = "roi_coverage"
     uses_gt = False
 

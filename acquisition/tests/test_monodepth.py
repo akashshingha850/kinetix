@@ -1,4 +1,4 @@
-"""anchor(): the scale/shift fit of relative inverse depth to SfM point depths (testing.md §1 `recon.depth.mono`)."""
+"""anchor(): the scale/shift fit of relative inverse depth to SfM point depths (docs/development.md (Testing §1) `recon.depth.mono`)."""
 import numpy as np
 
 from acquisition.mapping.monodepth import anchor, to_depth

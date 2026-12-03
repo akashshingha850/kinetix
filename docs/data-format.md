@@ -1,7 +1,7 @@
 # Data formats
 
 Every artifact is plain files: YAML for configs, JSONL for per-item records, PNG/NPY for images and
-depth, PLY for geometry, COLMAP binary for SfM. Poses follow [interfaces.md](interfaces.md) §1.
+depth, PLY for geometry, COLMAP binary for SfM. Poses follow [interfaces.md §1](interfaces.md#1-conventions-one-place-used-everywhere).
 
 Data root: `$KINETIX_DATA` (set in `.env`, default `~/kinetix-data`), **outside the repo**. Only
 small test fixtures live in the repo (`tests/fixtures/`, git-lfs).
@@ -42,7 +42,7 @@ altitude_m: [0.4, 2.2]
 gt_mesh: gt_mesh.ply
 ```
 
-**Room scenes** (`kind: room`, ADR-K11): the whole room is the target. `roi` is the room's inner box (walls, floor, ceiling =
+**Room scenes** (`kind: room`, [D11](decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)): the whole room is the target. `roi` is the room's inner box (walls, floor, ceiling =
 the surface), `no_fly` boxes are obstacles that block flight, occlude and are surface too, `workspace` is where the camera may be,
 `standoff_m` is unused. Example `kinetix/scenes/warehouse_room.yaml`:
 
@@ -73,7 +73,7 @@ images/<id>.png    left RGB, 8-bit
 right/<id>.png     right RGB, 8-bit (stereo modes)
 depth/<id>.npy     float32 metres, GT (eval / oracle / gt depth source only)
 stereo/<id>.npy    float32 metres, learned-stereo depth cache (written on first use, keyed by model in pool.yaml)
-zed/<id>.npy       float32 metres, real ZED SDK depth of the view (`--zed-depth`, ADR-K10); NaN = no depth
+zed/<id>.npy       float32 metres, real ZED SDK depth of the view (`--zed-depth`, D10); NaN = no depth
 zed_conf/<id>.npy  float32 0–100 SDK confidence (higher = less confident; > depth_confidence already NaN in zed/)
 ```
 

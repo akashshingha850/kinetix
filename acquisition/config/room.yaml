@@ -1,4 +1,4 @@
-# Room scenes (`kind: room`, ADR-K11): the whole room's walls, floor and ceiling, grid candidates, `tour` + `explore`. Over
+# Room scenes (`kind: room`, decision D11): the whole room's walls, floor and ceiling, grid candidates, `tour` + `explore`. Over
 # common.yaml, under --config files (experiments/*.yaml) and key=value.
 # Tuned on the Warehouse (19.3 x 29.8 x 9 m inside, kinetix/scenes/warehouse_room.yaml): dry rig 69 images / 389 m to 90 %.
 
@@ -30,7 +30,7 @@ planner:
                                  # planned in 28 s; 1.3 / 1.6 / 2.0 / 2.4 m -> 0.963 / 0.914 / 0.963 / 0.949 (fixed 3 layers: 0.964)
     n_yaw: 12                    # every 30 deg
 
-  tour:                          # method `tour` (ADR-K12): viewpoints + TSP + continuous capture
+  tour:                          # method `tour` (decision D12): viewpoints + TSP + continuous capture
     coverage_target: 0.8         # viewpoint set cover target; the path between viewpoints fills the rest (dry: 0.91 from keyframes)
     yaw_cost_m: 1.0              # TSP cost of one radian of turn, in metres (~1 s at 1 m/s and 60 deg/s)
     path_step_m: 0.25            # carrot path resolution
@@ -41,7 +41,7 @@ planner:
                                  # viewing distance (planner/tour.py reach_range), clipped to [near_m, coverage.depth_range_m]; null = the flat range
     near_m: 5.0
 
-explore:                         # exploration pass for an unknown room (acquisition/planner/explore.py, `kinetix run --explore`, ADR-K13)
+explore:                         # exploration pass for an unknown room (acquisition/planner/explore.py, `kinetix run --explore`, decision D13)
   altitude_m: [1.1, 4.9]         # camera height band while exploring (map z; map origin = the take-off point on the floor): the room
                                  # is unknown yet, so not the scene file's band. The tour then flies the fitted room's band (fit:)
   enabled: false                 # --explore sets it. Needs a depth source: the mavros rig reads the ZED depth_registered

@@ -3,7 +3,7 @@
 # git and say which runs exist; the release only stores the large ones (the git-ignored part of data/<run>/:
 # frames, depth, rosbag, SfM models; the list is .gitignore). A run deleted from git is never brought back.
 #
-# Automatic (docs/collaboration.md "Shared data"; once per clone: git config core.hooksPath .githooks):
+# Automatic (docs/development.md (Working together) "Shared data"; once per clone: git config core.hooksPath .githooks):
 #   git push                 .githooks/pre-push      push --new: uploads the committed runs the release does not have yet
 #   git pull / git switch    .githooks/post-merge|post-checkout   pull --all: downloads the runs in git missing here
 #                            (post-merge also removes the local files of runs the pull deleted)

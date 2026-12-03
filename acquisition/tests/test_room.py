@@ -1,4 +1,4 @@
-"""Room scenes (ADR-K11): inside-out coverage, occlusion, matchable-angle rules, grid candidates, room constraints, Sim3."""
+"""Room scenes (decision D11): inside-out coverage, occlusion, matchable-angle rules, grid candidates, room constraints, Sim3."""
 
 import numpy as np
 import pytest

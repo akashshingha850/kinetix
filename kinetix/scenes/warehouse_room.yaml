@@ -1,4 +1,4 @@
-# Room scene (data-format.md §1, ADR-K11): photogrammetry of the whole Warehouse, in `map` (ENU, EKF2 origin = the drone's
+# Room scene (data-format.md §1, decision D11): photogrammetry of the whole Warehouse, in `map` (ENU, EKF2 origin = the drone's
 # spawn). The sim side is bisg_isaac docker/sim/sim.yaml: world "Warehouse" (Isaac Simple_Warehouse, floor z 0.00), drone
 # spawned at world (-2.5, 0, 0.11), no scan objects. map = world + sim.world_to_map (measured; the mavros rig re-measures it).
 # Geometry measured 2026-10-17 in bisg (USD bounding boxes + PhysX scene queries on a 0.25 m grid):

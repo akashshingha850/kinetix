@@ -1,4 +1,4 @@
-"""The K2 baselines on the dry rig (fvs, volumetric_ig, orbit_rings), bench seeds, and the T0 pool rig on a tiny fake pool."""
+"""The Phase 2 baselines on the dry rig (fvs, volumetric_ig, orbit_rings), bench seeds, and the T0 pool rig on a tiny fake pool."""
 import json
 
 import numpy as np

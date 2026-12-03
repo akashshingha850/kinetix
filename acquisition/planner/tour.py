@@ -1,4 +1,4 @@
-"""Tour planner (ADR-K12): plan the whole capture before take-off, then fly it continuously.
+"""Tour planner (decision D12): plan the whole capture before take-off, then fly it continuously.
 
 Stop-and-shoot NBV spends its flight on two things that do not make images: zig-zag hops (the greedy next view ignores the
 route: 6.6 m per hop in the Warehouse) and stopping (accelerate, turn, settle, grab: ~5 s per view). For a known room the
@@ -136,8 +136,8 @@ def flight_time(dist_m: float, yaw_rad: float, n_corners: int, cruise_mps: float
 
 
 def run_tour(cfg: dict, scene: Scene, rig, recon, log, truth: Scene | None = None) -> dict:
-    """Plan the whole capture, then fly it without stopping and keep keyframes (ADR-K12, planner/tour.py). With
-    `explore.enabled` (ADR-K13) the room is not read from the scene file: the drone first explores it with the ZED depth
+    """Plan the whole capture, then fly it without stopping and keep keyframes (decision D12, planner/tour.py). With
+    `explore.enabled` (decision D13) the room is not read from the scene file: the drone first explores it with the ZED depth
     (planner/explore.py) and the tour is planned on the fitted scene; `truth` (sim) only scores that fit."""
     from kinetix.coverage import CoverageState
     pc, tc = cfg["planner"], cfg["planner"]["tour"]

@@ -11,7 +11,7 @@ import yaml
 from kinetix.types import Box, Scene
 
 ROOT = Path(__file__).resolve().parents[1]          # repo root (kinetix/config.py)
-CONFIG = ROOT / "acquisition" / "config"          # common.yaml, then object.yaml or room.yaml by the scene's kind (ADR-K11)
+CONFIG = ROOT / "acquisition" / "config"          # common.yaml, then object.yaml or room.yaml by the scene's kind (decision D11)
 SCENES = ROOT / "kinetix" / "scenes"                # scene files, shared: acquisition flies them, reconstruction scores against them
 DATA = ROOT / "data"                                # run dirs: acquisition writes the flight, reconstruction its <method>/ subdirs
 

@@ -1,6 +1,6 @@
 # Scene (data-format.md §1), in `map` (ENU, EKF2 origin = the drone's spawn). The sim side is bisg_isaac
 # docker/sim/sim.yaml: world "Simple Room", drone spawned at world (-2.5, 0, -0.66), two cuboids on `table_low`.
-# map = world + sim.world_to_map. A first demo scene: no scene.usd / gt_mesh yet (K1 builds those).
+# map = world + sim.world_to_map. A first demo scene: no scene.usd / gt_mesh yet (Phase 1 builds those).
 name: simple_room_blocks
 source: {asset: "bisg_isaac sim.yaml objects kx_block + kx_tower (cuboids)", dataset: none, licence: n/a, redistributable: true, scale: 1.0}
 

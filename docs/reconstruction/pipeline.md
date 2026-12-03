@@ -2,7 +2,7 @@
 
 What is made from a flight and how it is scored. Code in `reconstruction/`, todo in [todo.md](todo.md). Input: a run directory
 `data/<run>/` ([data-format.md](../data-format.md) §3, read only). Output: `data/<run>/<method>/` with a `metrics.json`
-(metrics: [paper/benchmark.md](../paper/benchmark.md) §3). Ownership and the frozen benchmark runs: [collaboration.md](../collaboration.md).
+(metrics: [paper/benchmark.md](../paper/benchmark.md) §3). Ownership and the frozen benchmark runs: [Working together](../development.md#working-together).
 
 ## Offline pipeline (identical for every method)
 

@@ -69,7 +69,7 @@ as an abstract or search snippet.
   BSD-3 training code and a real-drone demo repo (MASt3R depth); still no quantitative real-world result. ActMVS [\[35\]](#ref35) has MIT code
   (scene-level, sim only). PUN [\[45\]](#ref45) is ICLR 2026 with code. AREA3D [\[66\]](#ref66) (CVPR 2026): VGGT depth confidence + a VLM
   semantic field, poses given, rendering metrics only, simulation only. VIN-NBV: unchanged, no code.
-- **Registration and view selection (K-A).** No paper measures the share of NBV-selected views that COLMAP fails to register, or a
+- **Registration and view selection (Registration contribution).** No paper measures the share of NBV-selected views that COLMAP fails to register, or a
   pre-capture predictor of registration used inside a planner. Overlap / connectivity constraints are taken: Grech et al.
   [\[67\]](#ref67) score viewpoint sets on parallax, overlap and view-graph connectivity for SfM (sim, outdoor); Wang et al.
   [\[68\]](#ref68) define "an NBV problem for SfM" (RL, object scale; full text not read, the closest framing); Mauro et al.
@@ -77,15 +77,15 @@ as an abstract or search snippet.
   failure at few views is reported outside NBV: COLMAP registers 3 of 12 random views of a scene [\[71\]](#ref71); pair selection raises the
   registered share from 0.78 to 0.93 [\[72\]](#ref72). Learned co-visibility exists but is not used in a planner [\[73\]](#ref73).
   Localizability-aware planning keeps VO/SLAM tracking alive between close frames, a different problem from wide-baseline offline SfM.
-- **Anchored foundation depth (K-C).** Offline, SfM sparse points already correct monocular depth before TSDF fusion
+- **Anchored foundation depth (Method).** Offline, SfM sparse points already correct monocular depth before TSDF fusion
   [\[74\]](#ref74), and VFM-Recon [\[75\]](#ref75) aligns foundation-model depth before volumetric fusion; neither plans views. Online scale
   alignment to SLAM/VIO points exists for mapping. Nothing found anchors relative depth to the planner's own incremental SfM to score
   views. On an AGX Orin benchmark [\[77\]](#ref77) (preprint, author from a stereo company), after scale fitting MoGe-2 / UniDepthV2 reach
   ~3.8–3.9 % AbsRel vs ~8.9 % for DA-V2-S; raw metric output is 12–60 % off; 17–46 % of monocular points at depth edges are flying
   points vs 2–9 % for learned stereo; TensorRT FP16 changed DA-V2-S output by 17.5 %.
-- **Mono vs stereo in one planner (K-B).** Still not found. AGE-Capture [\[78\]](#ref78) uses one camera-ray interface for RGB and
+- **Mono vs stereo in one planner (Sensing).** Still not found. AGE-Capture [\[78\]](#ref78) uses one camera-ray interface for RGB and
   range sensors but (in the part read) does not ablate sensing; it is LiDAR-based and reports PSNR only.
-- **Evaluation, N@q and tier transfer (K-D).** Views-to-a-coverage-level (BENBV-Net [\[76\]](#ref76)) and normalising to a dense
+- **Evaluation, N@q and tier transfer (Transfer).** Views-to-a-coverage-level (BENBV-Net [\[76\]](#ref76)) and normalising to a dense
   reference (ObjView-Bench's NSC; Wang, Alsadik & Nex [\[79\]](#ref79) with Metashape) exist separately; N@q combines them with a
   photogrammetric F-score. Active View Selector [\[80\]](#ref80) scores F-score at 1 % through MASt3R-SfM, not COLMAP. A review states
   that a SITL → HIL → indoor → outdoor evaluation ladder for UAV camera planning is "suggested but not yet established" [\[81\]](#ref81);
@@ -97,25 +97,25 @@ as an abstract or search snippet.
 
 ## Gaps This Work Addresses
 
-Claims C1–C5 stay in force until ADR-K14 (K-A–K-D, [research-questions.md](../research-questions.md)) is accepted; each gap names both.
+Claims C1–C5 stay in force until [D14](../../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (the four contributions, [research-questions.md](../research-questions.md)) is accepted; each gap names both.
 
-- **Registration loss (K-A; new since 2026-11-02)**: NBV papers score their own reconstruction, so none measures how many planned views
+- **Registration loss (Registration; new since 2026-11-02)**: NBV papers score their own reconstruction, so none measures how many planned views
   unmodified COLMAP fails to register at 5–30 images, or what F-score that costs. Overlap and connectivity terms are taken
   [\[67\]](#ref67)–[\[70\]](#ref70); a pre-capture predictor of COLMAP registration, validated against COLMAP and shared by every compared
   method as an admissibility gate, is not.
-- **Scale from the reconstruction itself (C1 / K-C)**: prior foundation-depth NBV takes scale from a depth sensor [\[38\]](#ref38), uses a
+- **Scale from the reconstruction itself (C1 / Method)**: prior foundation-depth NBV takes scale from a depth sensor [\[38\]](#ref38), uses a
   metric-depth model [\[39\]](#ref39) or a feed-forward model's confidence with given poses [\[66\]](#ref66); SfM-anchored depth fusion
   exists offline [\[74\]](#ref74), [\[75\]](#ref75). Naive monocular depth is unreliable for planning [\[35\]](#ref35), [\[77\]](#ref77). Kinetix
   anchors relative depth *online* to its own incremental SfM and uses it to score views, so planning needs no depth sensor and no
   metric-depth model.
-- **What depth is for (C2 / K-B)**: no work keeps one NBV planner fixed and swaps monocular, small-baseline stereo and RGB-D input;
+- **What depth is for (C2 / Sensing)**: no work keeps one NBV planner fixed and swaps monocular, small-baseline stereo and RGB-D input;
   cross-paper comparisons mix planners and representations [\[35\]](#ref35). In the planning paper alone this reads "depth *for choosing
-  views*"; separating it from depth as reconstruction input needs both papers (research-questions.md §6).
-- **Images-to-quality (C3, a metric under ADR-K14)**: views to a coverage level [\[76\]](#ref76) and normalisation to a dense reference
+  views*"; separating it from depth as reconstruction input needs both papers ([research-questions.md §6](../research-questions.md#6-two-papers-planning-now-reconstruction-later-proposed-2026-11-02-needs-both-areas)).
+- **Images-to-quality (C3, a metric under [D14](../../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed))**: views to a coverage level [\[76\]](#ref76) and normalisation to a dense reference
   [\[46\]](#ref46), [\[79\]](#ref79) exist separately; N@q combines them with a photogrammetric F-score against a dense capture of the same object.
-- **Realism tiers (C4 / K-D)**: object NBV benchmarks are depth-based view spheres [\[46\]](#ref46) or simulators without flight dynamics; the
+- **Realism tiers (C4 / Transfer)**: object NBV benchmarks are depth-based view spheres [\[46\]](#ref46) or simulators without flight dynamics; the
   staged ladder is named as missing [\[81\]](#ref81). No protocol measures how rankings shift from photoreal replay to PX4 SITL to real flight.
-- **Quantitative real flights through unmodified COLMAP (C5 / K-D)**: drone object NBV with real flights is qualitative [\[37\]](#ref37) or
+- **Quantitative real flights through unmodified COLMAP (C5 / Transfer)**: drone object NBV with real flights is qualitative [\[37\]](#ref37) or
   predates modern pipelines [\[42\]](#ref42); other photogrammetric evaluations use MASt3R-SfM [\[80\]](#ref80) or Metashape [\[79\]](#ref79).
   Kinetix reports Chamfer / F-score / N@q on real flights through unmodified COLMAP → MVS against scanned GT.
 - **CPP vs NBV**: CPP methods [\[8\]](#ref8), [\[7\]](#ref7) plan globally but cannot react to local reconstruction quality. The image-count
@@ -229,7 +229,7 @@ arXiv use their arXiv DOI (`10.48550/arXiv.*`). Where an arXiv version exists it
 
 ### Method and evaluation references (added 2026-11-02 for the stage rationale, methodology.md §2.1)
 
-Venue and DOI of [51]–[53], [55]–[57] checked on the web 2026-11-02. **[54], [58]–[61] still need the Crossref check** (§8 of publication-plan.md) before they go into the paper.
+Venue and DOI of [51]–[53], [55]–[57] checked on the web 2026-11-02. **[54], [58]–[61] still need the Crossref check** (§8 of [publication-plan.md](../publication-plan.md)) before they go into the paper.
 
 <a id="ref51"></a>[51] L. Yang, B. Kang, Z. Huang, Z. Zhao, X. Xu, J. Feng, and H. Zhao, "Depth Anything V2," in *Advances in Neural Information Processing Systems (NeurIPS)*, 2024. DOI: [10.52202/079017-0688](https://doi.org/10.52202/079017-0688) · arXiv: [2406.09414](https://arxiv.org/abs/2406.09414)
 

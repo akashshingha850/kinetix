@@ -71,7 +71,7 @@ def _session(a, cfg, scene, truth, spec, log) -> int:
 
 
 def cmd_check(a) -> int:
-    """The gate before the next step (docs/README.md "Debug a run"): exit 0 when every run is consistent."""
+    """The gate before the next step (docs/development.md, Debug a run): exit 0 when every run is consistent."""
     import yaml
 
     from kinetix.checks import run_problems

@@ -29,9 +29,9 @@ Classify the item:
 |---|---|
 | build | code + test |
 | experiment | run with the criterion fixed first; report the numbers |
-| decision (both authors, or a review) | lay out the options, evidence and a recommendation, then **stop and ask**. Never write a decision as made |
-| reconstruction-owned | blocked. Author B's area: do not edit `reconstruction/` or `docs/reconstruction/todo.md`; report it and stop |
-| outward (PR, push, release, anything author B will see) | prepare it, then ask before doing it |
+| decision (both areas, or a review) | lay out the options, evidence and a recommendation, then **stop and ask**. Never write a decision as made |
+| reconstruction-owned | blocked. The reconstruction area: do not edit `reconstruction/` or `docs/reconstruction/todo.md`; report it and stop |
+| outward (PR, push, release, anything the reconstruction area will see) | prepare it, then ask before doing it |
 
 If the user says to skip a blocked item, take the next open item of the same step.
 
@@ -76,7 +76,7 @@ Note how many scenes and seeds stand behind any number.
 
 - `docs/acquisition/todo.md`: tick the item only if every line passed; update `Where we are` and `Next up`.
 - `docs/acquisition/log.md`: add the dated entry with the numbers, run IDs and reading. The checklist holds no numbers that only live there.
-- If a V-level changed, update its status in methodology.md. A new ADR or changed claim goes through the user first.
+- If a V-level changed, update its status in methodology.md. A new decision (docs/decisions.md) or changed claim goes through the user first.
 - Do not commit or push unless asked.
 
 ## 7. Stop

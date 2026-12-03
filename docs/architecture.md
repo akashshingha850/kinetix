@@ -1,22 +1,22 @@
 # Kinetix architecture
 
-Status (2026-11-01): **K1/K2** (T0 pools + pool rig, sparse evaluation and `kinetix bench` with 9 baselines on 3 scenes; T1/T2 rigs
-flown; ReconState and the K3 scorers are not built; [roadmap.md](roadmap.md)). Research framing: [paper/research-questions.md](paper/research-questions.md).
+Status (2026-11-01): **Phase 1/Phase 2** (T0 pools + pool rig, sparse evaluation and `kinetix bench` with 9 baselines on 3 scenes; T1/T2 rigs
+flown; ReconState and the Phase 3 scorers are not built; [roadmap.md](roadmap.md)). Research framing: [paper/research-questions.md](paper/research-questions.md).
 Related docs: [interfaces.md](interfaces.md) (APIs, ROS topics, frames), [data-format.md](data-format.md)
-(on-disk layouts), [roadmap.md](roadmap.md) (phases + exit tests), [testing.md](testing.md),
-[paper/benchmark.md](paper/benchmark.md), [decisions.md](decisions.md) (ADRs).
+(on-disk layouts), [roadmap.md](roadmap.md) (phases + exit tests), [Testing](development.md#testing),
+[paper/benchmark.md](paper/benchmark.md), [decisions.md](decisions.md) (decision records D01–D14).
 
 ## 1. What Kinetix is
 
 A closed loop that captures **few, well-chosen images** of one indoor object with a drone, then
 reconstructs the object with a standard photogrammetry pipeline (COLMAP-format SfM, then MVS or 3D
 Gaussian Splatting). The primary method is **monocular**. Because the drone carries a ZED Mini, the
-same loop also runs with **stereo** inputs as a measured comparison (§2a,
+same loop also runs with **stereo** inputs as a measured comparison ([§2a](#2a-sensing-modes-monocular-method-stereo-comparison-d07-supersedes-d03),
 [paper/research/mono-vs-stereo.md](paper/research/mono-vs-stereo.md)).
 
 A scene is either an **object** (cameras outside, around one ROI box) or a **room** (cameras inside; the room's walls, floor,
-ceiling and obstacles are the target; ADR-K11). Rooms use a separate capture method that plans the whole flight first and flies
-it without stopping ([acquisition/architecture.md](acquisition/architecture.md) §5a, ADR-K12).
+ceiling and obstacles are the target; [D11](decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)). Rooms use a separate capture method that plans the whole flight first and flies
+it without stopping ([acquisition/architecture.md §5a](acquisition/architecture.md#5a-room-capture-method-tour-d11-d12), [D12](decisions.md#d12--rooms-plan-the-tour-before-take-off-fly-it-continuously-triangulate-at-the-rig-poses-2026-10-18-accepted)).
 
 ```
  seed views ──► capture ──► update online SfM ──► score candidate views ──► pick next view ──┐
@@ -28,7 +28,7 @@ it without stopping ([acquisition/architecture.md](acquisition/architecture.md) 
 Design goals, in priority order (the paper contributions they serve are in [paper/publication-plan.md](paper/publication-plan.md)):
 
 1. **One planner, four execution tiers.** The planning code is identical from an offline replay to
-   the real drone; only the *rig adapter* changes (§3).
+   the real drone; only the *rig adapter* changes ([§3](#3-execution-tiers)).
 2. **Minimal.** Pure Python on top of pycolmap, Open3D and PyTorch. No ROS in the planner and no
    custom C++. One Docker image, used only where ROS is needed.
 3. **Modular.** Every research choice (scorer, sampler, pose source, depth source, densifier) is one file behind a
@@ -42,7 +42,7 @@ Kinetix does **not** build its own simulator or flight stack. It reuses the
 `bisg_isaac` digital twin (`~/bisg_isaac`) (Isaac Sim 6.0 + Pegasus + PX4 v1.17 SITL + MAVROS, ROS 2
 Jazzy, same drone as the hardware: Jetson Orin NX, Pixracer, ZED Mini). It talks to it **only through
 the bisg vehicle interface contract** (`bisg_isaac/docs/interface-contract.md`), so sim and hardware
-look identical to Kinetix (ADR-K01).
+look identical to Kinetix ([D01](decisions.md#d01--reuse-bisg_isaac-as-the-platform-through-its-interface-contract-only-2026-10-08-accepted)).
 
 ```
 ┌──────────────────────────── kinetix (this repo) ─────────────────────────────┐
@@ -58,7 +58,7 @@ look identical to Kinetix (ADR-K01).
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## 2a. Sensing modes: monocular method, stereo comparison (ADR-K07, supersedes ADR-K03)
+## 2a. Sensing modes: monocular method, stereo comparison (D07, supersedes D03)
 
 The hardware is stereo, and "monocular" is a property of the method. Two **independent** config axes
 decide which camera data planning and reconstruction may use:
@@ -75,11 +75,11 @@ the benchmark tell *planning* value apart from *reconstruction* value (hypothesi
 Where `stereo` depth comes from, per tier: T2/T3 use the ZED SDK `depth/depth_registered` topic (NEURAL), with its
 `confidence/confidence_map`. T1 pools can carry the **same SDK depth**. The bisg probe of 2026-10-10 streamed teleported views of
 the ZED twin into the real SDK: settled in ≤ 0.54 s, median error 0.35 % at 0.3–2 m and 0.65 % at 2–5 m (bisg
-`docs/zed-sdk-sim.md`, ADR-K10). The SDK cannot read stored PNG pairs, so pools rendered without it, and real dense captures
+`docs/zed-sdk-sim.md`, [D10](decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed)). The SDK cannot read stored PNG pairs, so pools rendered without it, and real dense captures
 without an SVO, fall back to FoundationStereo (fallback: OpenCV SGBM). The depth study (study §6) measures how far those differ.
 
 The topics a rig may subscribe to are **derived from the sensing mode** (whitelist in
-[interfaces.md](interfaces.md) §4, checked by a test). In `mono` that is only the left image, its
+[interfaces.md §4](interfaces.md#4-ros-2-interface-t2t3-acquisitionrigmavrospy), checked by a test). In `mono` that is only the left image, its
 `camera_info` and the vehicle pose. In every mode Kinetix never reads ZED odometry, point cloud or mapping.
 Navigation is always the drone's own (PX4 EKF2, fed by stereo ZED VIO on hardware). It is used to fly
 and, per `recon.pose_source`, as a metric prior.
@@ -119,8 +119,8 @@ down: a fault that shows on `dry` or `pool` is a planner fault, one that first s
 
 ## 4. Module map
 
-Layout: three top-level packages, no `src/`. `kinetix/` is the small shared library, `acquisition/` (author A) and
-`reconstruction/` (author B) are the two areas ([collaboration.md](collaboration.md)); each keeps its tests in its own `tests/`.
+Layout: three top-level packages, no `src/`. `kinetix/` is the small shared library, `acquisition/` and
+`reconstruction/` are the two areas ([Working together](development.md#working-together)); each keeps its tests in its own `tests/`.
 Target layout (created incrementally per [roadmap.md](roadmap.md); not built yet, 2026-11-02: `mapping/state.py`, `mapping/depth/`,
 `seed.py`, `sequence.py`, the scorers `sfm_uncertainty`, `depth_frontier`, `combo`, `coverage_oracle` as its own file, and `external/`):
 
@@ -135,7 +135,7 @@ kinetix/                         shared: both areas import it, it imports neithe
   cli.py         kinetix run | sfm (| eval | bench | pool | check)
   scenes/        scene files (*.yaml): what acquisition flies, what reconstruction scores against
   tests/
-acquisition/                     author A: decides where to fly and what to capture
+acquisition/                     decides where to fly and what to capture
   planner/
     loop.py        the session entry point (§5): `run_session` picks the method's loop
     methods.py     every method in one table: its loop, fixed or scored, the surface it plans on (box | gt | depth), whether it
@@ -155,7 +155,7 @@ acquisition/                     author A: decides where to fly and what to capt
   config/          common.yaml, object.yaml | room.yaml (by scene kind), experiments/*.yaml (--config overlays)
   compare.py       runs side by side by their SfM result + the config keys that differ
   tests/           unit tests + nbv_bench.py
-reconstruction/                  author B: turns a flight into a model and scores it
+reconstruction/                  turns a flight into a model and scores it
   sfm.py         final SfM over all captured frames (pycolmap; video/covis pairing, rig check, known-pose mode)
   densify.py     backends: colmap_mvs (CUDA COLMAP container) | gsplat (+ TSDF mesh)
   metrics.py     accuracy, completeness, Chamfer, F-score, ATE, PSNR/SSIM
@@ -206,15 +206,15 @@ Each key lives in exactly one default layer. Machine-specific paths (data root, 
 | COLMAP MVS | `colmap/colmap` CUDA image | pycolmap wheel has no CUDA |
 
 GPU budget on workstation B (2× RTX 6000 Ada): Isaac on GPU 0, depth prior / gsplat / MVS on GPU 1
-(`CUDA_VISIBLE_DEVICES` in `.env`). The vLLM service `lc-chat` must be stopped before sim runs (bisg CLAUDE.md).
+(`CUDA_VISIBLE_DEVICES` in `.env`). The vLLM service `lc-chat` must be stopped before sim runs (bisg [CLAUDE.md](../CLAUDE.md)).
 
 ## 12. Open questions
 
 | # | Question | Blocks |
 |---|---|---|
-| Q1 | ZED mount pitch for scanning: keep 0° (top surfaces barely seen) or a tilted mount for Kinetix flights? Changes the bisg twin too. | K4 / T3 |
-| Q2 | Object set: which USD assets (SimReady / YCB / Objaverse-converted) with clean GT meshes? 3 for K1–K3, 8–10 for the paper. First one 2026-10-31: `office_buddha` (Smithsonian Open Access scan, CC0, textured, 1.51 m; `sim/scenes/`); Smithsonian 3D (CC0, textured glTF, `3d-api.si.edu`) is a source for more. | K1 |
-| Q3 | bisg integration: a read-only mount of `$KINETIX_DATA/scenes` into the sim container so `world.usd_path` can point to a Kinetix scene. **Answered 2026-10-31:** bisg `SCENES_DIR` (config/bisg.conf, this machine in bisg `docker/.env`) is mounted at `/scenes`; each scene folder carries a `bisg.yaml` locator (`./bisg all headless -c $KINETIX_DATA/scenes/<name>/bisg.yaml`). | K1 (pool generation) |
-| Q4 | Ground truth for real objects (T3): handheld scanner / reference photogrammetry with 300+ images? | K6 |
+| Q1 | ZED mount pitch for scanning: keep 0° (top surfaces barely seen) or a tilted mount for Kinetix flights? Changes the bisg twin too. | Phase 4 / T3 |
+| Q2 | Object set: which USD assets (SimReady / YCB / Objaverse-converted) with clean GT meshes? 3 for Phases 1–3, 8–10 for the paper. First one 2026-10-31: `office_buddha` (Smithsonian Open Access scan, CC0, textured, 1.51 m; `sim/scenes/`); Smithsonian 3D (CC0, textured glTF, `3d-api.si.edu`) is a source for more. | Phase 1 |
+| Q3 | bisg integration: a read-only mount of `$KINETIX_DATA/scenes` into the sim container so `world.usd_path` can point to a Kinetix scene. **Answered 2026-10-31:** bisg `SCENES_DIR` (config/bisg.conf, this machine in bisg `docker/.env`) is mounted at `/scenes`; each scene folder carries a `bisg.yaml` locator (`./bisg all headless -c $KINETIX_DATA/scenes/<name>/bisg.yaml`). | Phase 1 (pool generation) |
+| Q4 | Ground truth for real objects (T3): handheld scanner / reference photogrammetry with 300+ images? | Phase 6 |
 | Q5 | Is the drone pose (EKF2 + ZED VIO) allowed as a prior in the paper's "monocular" claim? Default: yes, reported as an ablation (`pose_source: sfm` vs `prior`). Navigation is stereo in every mode. | paper |
-| Q6 | Stereo depth on T0 pools. **Answered 2026-10-10 (ADR-K10):** pools store real ZED SDK depth rendered through the twin (`zed/`), and FoundationStereo stays as the fallback and as an ablation. Open: whether a 0.6 s settle per view is fast enough for the large Tammes pools (≈ 7 min / 600 views measured). | K1 |
+| Q6 | Stereo depth on T0 pools. **Answered 2026-10-10 ([D10](decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed)):** pools store real ZED SDK depth rendered through the twin (`zed/`), and FoundationStereo stays as the fallback and as an ablation. Open: whether a 0.6 s settle per view is fast enough for the large Tammes pools (≈ 7 min / 600 views measured). | Phase 1 |

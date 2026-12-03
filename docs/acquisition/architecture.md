@@ -2,7 +2,7 @@
 
 How Kinetix decides which images to take: the session loop, room tours, exploration, online reconstruction, view scoring and the
 flight constraints. Code in `acquisition/`, todo in [todo.md](todo.md). The system overview, tiers and module map are in
-[../architecture.md](../architecture.md); sections keep the numbers they had there (§5–§8), so older references still hold.
+[../architecture.md](../architecture.md); sections keep the numbers they had there ([§5](#5-the-session-loop)–[§8](#8-indoor-and-vehicle-constraints)), so older references still hold.
 
 ## 5. The session loop
 
@@ -23,7 +23,7 @@ def run_session(cfg, rig, recon, planner, log):
 ```
 
 - **Stop-and-shoot** for objects and the NBV research loop: the rig flies to the pose, settles, then grabs one frame. Rooms
-  capture while moving (§5a).
+  capture while moving ([§5a](#5a-room-capture-method-tour-d11-d12)).
 - **Baselines are configs.** `orbit` / `grid` use `sequence.py` (the planner returns the next pose
   of a fixed list, no scorer); `random` uses the random scorer; `oracle` uses `coverage_oracle`
   (sim only, reads GT, flagged `uses_gt: true` and reported as an upper bound).
@@ -34,7 +34,7 @@ def run_session(cfg, rig, recon, planner, log):
   A leg that would cross the object goes round it via `rig.move_to` transits on the coarse ring. Uses ZED depth for planning,
   so it is a stereo-plan baseline, not a mono method.
 
-## 5a. Room capture: method `tour` (ADR-K11, ADR-K12)
+## 5a. Room capture: method `tour` (D11, D12)
 
 Rooms are large, so flight time dominates (stop-and-shoot NBV took 12-17 min of drone time in the Warehouse, 62 % of it in
 zig-zag travel, 38 % stopping); images are cheap. `tour` plans before take-off and never stops:
@@ -58,7 +58,7 @@ The room box and obstacles come from the scene file, so this is coverage plannin
 METHOD=tour scripts/room_scan.sh all          # bisg sim up -> fly -> kinetix sfm (scripts/room_scan.sh sfm [RUN] re-runs SfM)
 ```
 
-## 5b. Unknown rooms: explore, then tour (ADR-K13)
+## 5b. Unknown rooms: explore, then tour (D13)
 
 `--explore` replaces the scene file's room box and obstacles with what the ZED depth shows, then runs `tour` on it, starting from
 what exploration already covered (every exploration view is a keyframe, so the tour plans only the gaps):
@@ -92,7 +92,7 @@ and the observed-surface bounding box.
 - **v1 (simple):** on every new frame, extract features, match the new image against all previous
   ones (exhaustive; N ≤ ~150), and re-run incremental mapping. That is a few seconds per step at
   these sizes, and correct by construction.
-- **v2 (fast, K5):** `pycolmap.IncrementalMapper` registering only the next image, plus local BA.
+- **v2 (fast, Phase 5):** `pycolmap.IncrementalMapper` registering only the next image, plus local BA.
 - **Metric frame.** Monocular SfM is up to scale. After each update the model is Sim3-aligned to the
   rig poses (`align_reconstructions_via_proj_centers` / Umeyama on camera centres), so scorers,
   constraints and the planner all work in the metric `map` frame.
@@ -119,7 +119,7 @@ Every scorer has the same signature, `score(cands, recon) -> gains`. The researc
 
 `select` maximises `gain − λ · travel_cost(current → candidate)`, where travel cost is the
 straight-line distance, plus a yaw-change term. Candidates are generated **inside the camera's
-reachable pose space** (§8), so the planner never proposes a view the drone cannot take.
+reachable pose space** ([§8](#8-indoor-and-vehicle-constraints)), so the planner never proposes a view the drone cannot take.
 
 ## 8. Indoor and vehicle constraints
 
@@ -132,5 +132,5 @@ reachable pose space** (§8), so the planner never proposes a view the drone can
 - **Feasibility** (`constraints.py`): the pose is inside the workspace and outside the no-fly boxes and
   the ROI standoff shell, *and* the straight segment from the current pose clears all boxes. v1 has
   no general path planner. If a segment is blocked, the candidate is dropped.
-- **Lighting/texture adaptation** (exposure control, avoiding specular angles) is K5 scope.
+- **Lighting/texture adaptation** (exposure control, avoiding specular angles) is Phase 5 scope.
 

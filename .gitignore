@@ -14,7 +14,7 @@ data/*/*/tri/
 data/*/*/*.ply
 data/.dropped
 .env
-# flight recordings (MavrosRig rig.bag, ADR-K11): never in git, synced with the run's zip
+# flight recordings (MavrosRig rig.bag, decision D11): never in git, synced with the run's zip
 rosbag/
 *.mcap
 

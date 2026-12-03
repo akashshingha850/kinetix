@@ -1,4 +1,4 @@
-"""Exploration pass for an unknown room (ADR-K13): fly a few views, map the ZED depth at the EKF2 pose, fit the room.
+"""Exploration pass for an unknown room (decision D13): fly a few views, map the ZED depth at the EKF2 pose, fit the room.
 
 Replaces the scene file's room box and obstacles, the one thing `tour` otherwise needs from a person. It reads from the hint scene
 only the take-off point and the altitude band (the flight envelope); never its room geometry.

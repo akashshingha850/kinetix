@@ -1,4 +1,4 @@
-"""Exploration of an unknown room (ADR-K13): ray-cast depth, the occupancy map, the room fit, safe exploration, explore-then-tour.
+"""Exploration of an unknown room (decision D13): ray-cast depth, the occupancy map, the room fit, safe exploration, explore-then-tour.
 
 Everything runs on the dry rig, which casts synthetic depth against a *true* scene the planner never sees."""
 import json

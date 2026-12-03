@@ -7,7 +7,7 @@
 #   scripts/room_scan.sh sfm [RUN]        reconstruct a run offline (default: the newest run in data/; also --run RUN)
 #   scripts/room_scan.sh stop             stop the bisg sim
 #
-# Options: --tour             planned continuous tour, ~5 min wall (ADR-K12)
+# Options: --tour             planned continuous tour, ~5 min wall (decision D12)
 #          --roi              stop-and-shoot NBV, ~25 min wall (default)
 #          --method M         any kinetix method name        --seed N   (default 0)
 #          --scene FILE       (default kinetix/scenes/warehouse_room.yaml)

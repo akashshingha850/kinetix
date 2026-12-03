@@ -1,5 +1,5 @@
 # Evaluation settings shared by every bench matrix (read by bench/report.py). Not a matrix: one key lives only here.
-# Rationale, numbers and limits: docs/methodology.md §6 "q and F_ref" (PROPOSED 2026-11-05, pending author B).
+# Rationale, numbers and limits: docs/methodology.md §6 "q and F_ref" (PROPOSED 2026-11-05, pending the reconstruction area).
 # Bibliography: docs/paper/research/related_work.md; [n] below are its numbers.
 n_at_q:
   q: [0.9, 0.95]          # N@q = smallest n with F(n) >= q * F_ref(scene), per (scene, seed). The first is the headline (bench/tests/test_report.py);

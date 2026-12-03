@@ -2,7 +2,7 @@
 
 **Goal.** Choose the fewest images that still give a good reconstruction, with a monocular drone, and show which part of that
 choice needs depth ([research-questions.md](../paper/research-questions.md)). Acquisition owns which images are taken:
-candidates, planning, rigs and flights. Reconstruction (author B) owns what is built from them.
+candidates, planning, rigs and flights. Reconstruction owns what is built from them.
 
 This file is the short checklist, in goal order. [log.md](log.md) is the dated lab notebook with the
 numbers and run IDs. Steps S1–S8 and their exit tests: [roadmap.md](../roadmap.md). Checks V0–V8: [methodology.md](../methodology.md).
@@ -13,7 +13,7 @@ Checked against the code, `data/` and `$KINETIX_DATA/bench` on 2026-11-05. Unit 
 
 | Step | What it settles | Due | State |
 |---|---|---|---|
-| S1 frozen evaluation | can we trust the score? | **G1 2026-11-12** | 🟡 V2 green (front end too, range 0.006); G1 text aligned; N@q proposed, waiting on author B |
+| S1 frozen evaluation | can we trust the score? | **G1 2026-11-12** | 🟡 V2 green (front end too, range 0.006); G1 text aligned; N@q proposed, waiting on reconstruction |
 | S2 registration (RQ1) | do the chosen views survive SfM? | 2026-11-26 | ⬜ problem diagnosed, predictor not started |
 | S3 C1 components (RQ3) | do the monocular planner's parts work? | 2026-12-10 | 🟡 depth anchoring first pass only |
 | S4 claims on T0 (RQ2, RQ3) | does the method work? | **G2 2026-12-17** | ⬜ scorers not built |
@@ -26,9 +26,9 @@ Checked against the code, `data/` and `$KINETIX_DATA/bench` on 2026-11-05. Unit 
 
 Work this list one item at a time with `/kinetix-step` (`.claude/skills/kinetix-step/`).
 
-1. Confirm N@q with author B (S1): proposal in methodology.md §6, open points listed there.
-2. Build the SfM registration predictor (S2). Every later number depends on it. The K-A novelty sweep runs first (literature update 2026-12).
-3. Re-run `config/bench/oracle.yaml` with the predictor; V4 green (S2). The oracle stays the GT upper bound methodology.md defines.
+1. Confirm N@q with reconstruction (S1): proposal in [methodology.md §6](../methodology.md#6-statistics), open points listed there.
+2. Build the SfM registration predictor (S2). Every later number depends on it. The Registration novelty sweep runs first (literature update 2026-12).
+3. Re-run `config/bench/oracle.yaml` with the predictor; V4 green (S2). The oracle stays the GT upper bound [methodology.md](../methodology.md) defines.
 4. Set the default `coverage.k_min` from the oracle runs (S2).
 
 PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the rule is at least weekly.
@@ -36,7 +36,7 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 ## Done
 
 **Platform**
-- [x] K0 docs, Python env, mono-vs-stereo study, novelty search
+- [x] Phase 0 docs, Python env, mono-vs-stereo study, novelty search
 - [x] `kinetix/` shared library, flat two-author layout, one method table (`planner/methods.py`)
 - [x] Rigs for every tier: `dry`, `pool` (T0), `isaac` (T1), `mavros` (T2)
 - [x] Render server, batch and serve (`sim/render_server.py`)
@@ -65,17 +65,17 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 ## To do, by step
 
 ### S1: frozen evaluation (G1 2026-11-12)
-- [ ] Decide and write down N@q relative to `F_ref`, with author B (proposed in methodology.md §6, 2026-11-05: q = 0.9 headline). The Chair reference never reached 0.9 of its own F, and it returns in S5
+- [ ] Decide and write down N@q relative to `F_ref`, with reconstruction (proposed in [methodology.md §6](../methodology.md#6-statistics), 2026-11-05: q = 0.9 headline). The Chair reference never reached 0.9 of its own F, and it returns in S5
 - [x] V2: same cell 5 times, F within 0.01: 0.8194 ×5, range 0 (mapping + MVS from stored features, 2026-11-05)
 - [x] V2 front end: repeat from the images, same cell, F within 0.01: range 0.0061 (0.8164-0.8225) over 5, though the SfM database differs per repeat (`bench/v2_repeat.py 5 --front`, 2026-12-02)
-- [x] Align G1 in [publication-plan.md](../paper/publication-plan.md) §5 with roadmap S1; the Tammes pool is S5 (2026-12-02, docs consolidation on `acquisition`)
+- [x] Align G1 in [publication-plan.md §5](../paper/publication-plan.md#5-timeline-and-gates) with roadmap S1; the Tammes pool is S5 (2026-12-02, docs consolidation on `acquisition`)
 
 ### S2: registration (2026-11-26)
 - [ ] Predictor of SfM registration to replace `coverage.min_overlap`, shared by every adaptive method (`kinetix/coverage.py`: shared path, own PR)
 - [ ] V3 overlap half: ρ ≥ 0.7 (now 0.24)
-- [ ] Re-run `config/bench/oracle.yaml`; V4 green: oracle ≥ every GT-free method (now 1 of 24 cells). The oracle stays as methodology.md defines it, the GT upper bound (user, 2026-12-02, for now)
+- [ ] Re-run `config/bench/oracle.yaml`; V4 green: oracle ≥ every GT-free method (now 1 of 24 cells). The oracle stays as [methodology.md](../methodology.md) defines it, the GT upper bound (user, 2026-12-02, for now)
 - [ ] Set the default `coverage.k_min` (2 in `common.yaml`; 3 was as good or better in the oracle runs)
-- [ ] Novelty sweep for K-A before calling the result a contribution
+- [ ] Novelty sweep for the Registration contribution before calling the result a contribution
 
 ### S3: C1 components (2026-12-10)
 - [ ] `mapping/state.py`: online pycolmap ReconState. V5c: same registered set as offline SfM, centres within 1 % of D
@@ -99,15 +99,15 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 - [ ] Check asset licences (SimReady, Objaverse++, GSO, OmniObject3D), then fix the object set
 - [ ] Back to 8–10 scenes, at least 3 from GSO/Objaverse++; restore `office_monster` and `office_chair` from git
 - [ ] `tammes:128` pool with reachability masks and the 10 % test split
-- [ ] Pools with ZED SDK depth (`render_server.py --zed-depth`), if ADR-K10 is accepted
+- [ ] Pools with ZED SDK depth (`render_server.py --zed-depth`), if [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) is accepted
 - [ ] Full matrix × 5 seeds, regenerated with one command
 
 ### S6: transfer in sim (G3 2027-01-07, T2 by 2027-02-11)
 - [ ] V7: T1 transfer with dense scoring on 2 scenes
 - [ ] V8: pose noise on T0, up to 5 cm + 2°
-- [ ] Flight gate review (methodology.md §5) and T2 protocol fixed in advance. **No new T2 work for the object paper before this**
+- [ ] Flight gate review ([methodology.md §5](../methodology.md#5-flight-gate-before-px4--ros)) and T2 protocol fixed in advance. **No new T2 work for the object paper before this**
 - [ ] T2: 4 methods × 5 seeds, one fresh sim per capture (bisg todo: yaw swings on a second flight)
-- [ ] K4 exit tests: 20-image session unattended, capture pose error under 0.10 m / 3°, F within 0.1 of T1
+- [ ] Phase 4 exit tests: 20-image session unattended, capture pose error under 0.10 m / 3°, F within 0.1 of T1
 - [ ] Topic whitelist per sensing preset; `stereo_plan` on T2 with ZED SDK depth
 - [ ] `zed_mapping` baseline and the ZED half of the depth study
 - [ ] Freeze the method at G3: bug fixes only after that
@@ -127,14 +127,15 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 - [ ] Known-pose SfM sits 3–6 mm off: find it before the `pose_source` ablation in S4
 - [ ] `sfm.py` moves cameras with few points far off their prior pose: every explore + tour flight (rooms)
 
-## Decisions (both authors)
-- [ ] Accept or reject ADR-K14 (RQ1–RQ4, K-A–K-D). C1–C5 stay in force until then
+## Decisions (both areas)
+- [ ] Accept or reject [D14](../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (RQ1–RQ4, Registration–Transfer). C1–C5 stay in force until then
 - [ ] Two-paper split, planning paper at IROS 2027 (deadline 2027-03-01; confirm on the IROS site)
-- [ ] Rooms: a target of the paper, or a second scene class?
-- [ ] Review ADR-K10 (pools with SDK depth) and ADR-K09 (ROS 2 pipeline proposal)
-- [ ] Review the contribution wording and venue plan. The 2026-12-02 literature update proposes narrower K-A/K-B/K-C wording
-  ([research-questions.md](../paper/research-questions.md) §4, last column) and K-A as the lead claim
-- [ ] Proposals from the 2026-12-02 literature update (report "Changes to make"), each a method decision before it goes into benchmark.md:
+- [ ] Research scope: objects only, objects now + a room paper later (recommended), rooms only, or both in one paper. Options and
+  candidate room contributions R-1–R-5: [scope.md](../paper/scope.md#5-options)
+- [ ] Review [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) (pools with SDK depth) and [D09](../decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed) (ROS 2 pipeline proposal)
+- [ ] Review the contribution wording and venue plan. The 2026-12-02 literature update proposes narrower Registration / Sensing / Method wording
+  ([research-questions.md §4](../paper/research-questions.md#4-novelty-status-sweep-of-2026-12-02-extends-2026-10-08-and-2026-11-02), last column) and Registration as the lead claim
+- [ ] Proposals from the 2026-12-02 literature update (report "Changes to make"), each a method decision before it goes into [benchmark.md](../paper/benchmark.md):
   ObjView-Bench harness for `ma_scvp` / `nbv_net` / `benbv_net` (on GT and anchored depth) instead of a lone `ma_scvp`; `area3d`, `pun`
   via a candidate-view adapter; `hestia` on T1/T2; `mono_metric_noanchor` as DA3 Metric-L or Depth Pro instead of Metric3D v2 (57–60 %
   metric error makes it a strawman); MoGe-2 / UniDepthV2 / DA3 as anchoring drop-ins; depth-edge masking; AbsRel after TensorRT FP16 in
@@ -143,7 +144,8 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 
 ## Room track (parked)
 
-Outside the object paper, and the roadmap keeps it as it is. These items are real, but they wait unless rooms become a target.
+Outside the object paper, and the roadmap keeps it as it is. These items are real, but they wait unless rooms become a target
+([scope.md](../paper/scope.md#3-room-scope-candidate-if-rooms-are-chosen)).
 
 **Capture experiments**
 - [ ] Fly each `config/experiments/` overlay twice with `--explore`, then `acquisition.compare`. No run in `data/` has an `experiment:` tag yet
@@ -176,18 +178,18 @@ Outside the object paper, and the roadmap keeps it as it is. These items are rea
 - [ ] Move `kinetix/scenes/` to `$KINETIX_DATA`
 - [ ] Crossref-check references [54] and [58]–[61]
 - [ ] Never count these as GT-free: the 5 isaac runs of 2026-10-31 listed in the log say `uses_gt: false` but read GT depth
-- [x] Update stale notes: roadmap K3 `ml` extra (installed), the log's header (2026-12-02)
+- [x] Update stale notes: roadmap Phase 3 `ml` extra (installed), the log's header (2026-12-02)
 - [ ] Monthly [watch list](#watch-list)
 
 ## Watch list
 
 Every two weeks until G2 (literature update 2026-12-02), then monthly; novelty sweeps at G2, G4 and G5. Refs: [related_work.md](../paper/research/related_work.md).
-- Wang et al. ESWA 2025 [68], "an NBV problem for SfM": read the full text (the closest K-A framing)
+- Wang et al. ESWA 2025 [68], "an NBV problem for SfM": read the full text (the closest Registration framing)
 - Grech et al. 2026 [67]: full text; does it use COLMAP or count unregistered views?
-- Dou et al. ISPRS 2026 [74] and the On-the-fly Feedback SfM group (arXiv 2512.02375): same group? Together they would hold both halves of K-C
-- AGE-Capture [78]: new versions, code, any sensing ablation (K-B) or geometric metric
+- Dou et al. ISPRS 2026 [74] and the On-the-fly Feedback SfM group (arXiv 2512.02375): same group? Together they would hold both halves of the Method contribution
+- AGE-Capture [78]: new versions, code, any sensing ablation (Sensing) or geometric metric
 - ObjView-Bench [46]: licence, Appendix G (sim vs real UR5e rankings), leaderboard. Released 2026-10-27 (NeurIPS 2026)
-- Co-VGGT [73] or any co-visibility predictor used inside a planner (K-A)
+- Co-VGGT [73] or any co-visibility predictor used inside a planner (Registration)
 - GO-PRE (ICML 2026) / AGILE-GS: object or scene, RGB or RGB-D
 - VIN-NBV code release
 - New arXiv preprints on Isaac Sim + PX4 NBV, monocular/foundation-depth NBV, or mono-vs-stereo active reconstruction
