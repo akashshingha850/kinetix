@@ -16,9 +16,9 @@ levels V0–V8 with pass criteria, and the **flight gate**. No new T2 (PX4/ROS) 
 |---|---|---|---|---|
 | Phase 0 | Foundations: docs, environment, novelty search | ✅ | — | positioning |
 | Phase 1 | Core, scenes, T0 replay, first pools | 🟡 testbed = `office_buddha` only (2026-11-05), ring pool + pool rig; Tammes pool, online ReconState, test fixture open | G1 | C4 (T0) |
-| Phase 2 | Evaluation + benchmark harness, baselines | 🟡 sparse eval + `kinetix bench` + 9 baselines, first matrix run; densify and stereo-rig SfM open | **G1 2026-11-12** | C3 |
-| Phase 3 | NBV core: the C1 method, anchoring and sensing studies | ⬜ nothing built | **G2 2026-12-17** (C1 go/no-go) | C1, C2 |
-| Phase 4 | Closed loop in sim (T1 serve, T2 flight) | 🟡 rigs built and flown early; tier-transfer runs and exit tests open | G3 2027-01-07 | C4 (T1/T2) |
+| Phase 2 | Evaluation + benchmark harness, baselines | 🟡 sparse eval + `kinetix bench` + 9 baselines, first matrix run; densify and stereo-rig SfM open | **G1** | C3 |
+| Phase 3 | NBV core: the C1 method, anchoring and sensing studies | ⬜ nothing built | **G2** (C1 go/no-go) | C1, C2 |
+| Phase 4 | Closed loop in sim (T1 serve, T2 flight) | 🟡 rigs built and flown early; tier-transfer runs and exit tests open | G3 | C4 (T1/T2) |
 | Phase 5 | Optimisation | ⬜ | — | only what improves C1–C5 |
 | Phase 6 | Real drone + paper | ⬜ (needs bisg Phase 5) | G4, G5 | C5, C2/C4 on hardware |
 
@@ -31,19 +31,19 @@ benchmark or ranking statement leaves S4 before S5 has run. The room track (`war
 ## Steps to submission (2026-11-02, ordered by research question)
 
 Each step answers one question of [paper/research-questions.md](paper/research-questions.md) ([D14](decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed), proposed), ends on an exit test
-fixed in advance (V-levels: [methodology.md §4](methodology.md#4-validation-architecture)) and blocks the steps after it. A step that fails is fixed there, never
+fixed in advance (V-levels: [methodology.md §4](methodology.md#4-validation-architecture)) and blocks the steps after it. Steps have no fixed dates; the Gate column names the paper gate that waits on the step. A step that fails is fixed there, never
 compensated later. The K-phases below keep the deliverable detail; [methodology.md §8](methodology.md#8-order-of-work-to-the-flight-gate) is the same order at finer grain.
 
-| Step | Answers | Do | Exit test | Ends by |
+| Step | Answers | Do | Exit test | Gate |
 |---|---|---|---|---|
-| S1 frozen evaluation | (all) | decide N@q relative to the scene's F_ref; SfM repeatability, 1 cell × 5 repeats (V2) | V1 decision written; F within 0.01 across repeats | G1 2026-11-12 |
-| S2 registration | RQ1 | a predictor of SfM registration replaces `coverage.min_overlap`, shared by every adaptive method; re-run `config/bench/oracle.yaml` | V3 overlap ρ ≥ 0.7; V4 green (oracle ≥ every GT-free method) | 2026-11-26 |
-| S3 C1 components | RQ3 | ReconState, DA-V2 anchoring with online anchors at 5–20 views, TSDF from anchored depth, timing | V5a–d | 2026-12-10 |
-| S4 claims on T0 | RQ2, RQ3 | `sfm_uncertainty`, `combo`; ablation + sensing matrices, `office_buddha` × 3 seeds (testbed; more scenes arrive in S5); novelty sweep #1 incl. registration-aware NBV | V6; **C1 go/no-go** | **G2 2026-12-17** |
-| S5 scale-up | RQ1–RQ3 | add scenes to the one-scene testbed up to 8–10 (re-create `office_monster` and `office_chair` from git history, see the note below) (≥ 3 GSO/Objaverse++) × 5 seeds, weights frozen on `office_buddha`; `tammes:128` pool | the paper matrix regenerates with one command | 2027-01-21 |
-| S6 transfer in sim | RQ4 | T1 transfer with dense eval on 2 scenes (V7); pose noise on T0 (V8); flight gate; T2, 4 methods × 5 seeds | V7, V8, flight gate ([methodology §5](methodology.md#5-flight-gate-before-px4--ros)); T2 τ reported | G3 2027-01-07 for V7/V8, T2 by 2027-02-11 |
-| S7 real flight | RQ4 | 3 real objects with scanned GT (scanner by G3), real runs of `orbit_rings`, `fvs`, Kinetix, `stereo_plan` | quantitative Chamfer / F / N@q on T3 | G4 2027-03-25 (needs bisg Phase 5) |
-| S8 paper + release | all | write, final novelty sweep, release package | [publication-plan §8](paper/publication-plan.md#8-pre-submission-checklist) checklist | G5 2027-04-22 |
+| S1 frozen evaluation | (all) | decide N@q relative to the scene's F_ref; SfM repeatability, 1 cell × 5 repeats (V2) | V1 decision written; F within 0.01 across repeats | G1 |
+| S2 registration | RQ1 | a predictor of SfM registration replaces `coverage.min_overlap`, shared by every adaptive method; re-run `config/bench/oracle.yaml` | V3 overlap ρ ≥ 0.7; V4 green (oracle ≥ every GT-free method) | — |
+| S3 C1 components | RQ3 | ReconState, DA-V2 anchoring with online anchors at 5–20 views, TSDF from anchored depth, timing | V5a–d | — |
+| S4 claims on T0 | RQ2, RQ3 | `sfm_uncertainty`, `combo`; ablation + sensing matrices, `office_buddha` × 3 seeds (testbed; more scenes arrive in S5); novelty sweep #1 incl. registration-aware NBV | V6; **C1 go/no-go** | **G2** |
+| S5 scale-up | RQ1–RQ3 | add scenes to the one-scene testbed up to 8–10 (re-create `office_monster` and `office_chair` from git history, see the note below) (≥ 3 GSO/Objaverse++) × 5 seeds, weights frozen on `office_buddha`; `tammes:128` pool | the paper matrix regenerates with one command | — |
+| S6 transfer in sim | RQ4 | T1 transfer with dense eval on 2 scenes (V7); pose noise on T0 (V8); flight gate; T2, 4 methods × 5 seeds | V7, V8, flight gate ([methodology §5](methodology.md#5-flight-gate-before-px4--ros)); T2 τ reported | G3 for V7/V8, then T2 |
+| S7 real flight | RQ4 | 3 real objects with scanned GT (scanner by G3), real runs of `orbit_rings`, `fvs`, Kinetix, `stereo_plan` | quantitative Chamfer / F / N@q on T3 | G4 (needs bisg Phase 5) |
+| S8 paper + release | all | write, final novelty sweep, release package | [publication-plan §8](paper/publication-plan.md#8-pre-submission-checklist) checklist | G5 |
 
 S5 and S6 overlap. G3 can only freeze the method if S4 ran to plan, so S5's scale-up runs on T0 while S6 runs on the sim. Rooms
 ([D11](decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)–D13) are outside the object paper and outside this list.
@@ -75,8 +75,7 @@ Exit test: `kinetix run --rig pool --method orbit` → run dir, ≥ 90 % registe
 Deliverables
 - ✅ `reconstruction/sfm.py` (mono, incremental or known-pose), `metrics.py`, `evaluate.py`, `kinetix eval` (sparse points,
   Sim3 to the GT centres, cropped to the ROI, against `gt_observable` / `gt_mesh`).
-- ⬜ **`reconstruction/densify.py`**: pycolmap here has no CUDA, so dense MVS needs the CUDA COLMAP container, or `gsplat`.
-  Without it the F-score is recall-limited (step 2 above). Owner: reconstruction.
+- ✅ `reconstruction/densify.py` (dense eval, `bench/dense`, 2026-11-01). Owner: reconstruction.
 - ⬜ Stereo-rig SfM (`recon_input: stereo_rig`); baselines with `left` and `stereo_rig` input.
 - ✅ `gt_observable` (scene builder), `coverage_oracle` (coverage.py on the GT surface), scorers `fvs`, `volumetric_ig`, fixed
   `orbit_rings`, bench seeds (seed k > 0 = seeded first view / sequence offset).

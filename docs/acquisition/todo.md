@@ -11,16 +11,18 @@ Checked against the code, `data/` and `$KINETIX_DATA/bench` on 2026-11-05. Unit 
 
 ## Where we are
 
-| Step | What it settles | Due | State |
-|---|---|---|---|
-| S1 frozen evaluation | can we trust the score? | **G1 2026-11-12** | 🟡 V2 green (front end too, range 0.006); G1 text aligned; N@q proposed, waiting on reconstruction |
-| S2 registration (RQ1) | do the chosen views survive SfM? | 2026-11-26 | ⬜ problem diagnosed, predictor not started |
-| S3 C1 components (RQ3) | do the monocular planner's parts work? | 2026-12-10 | 🟡 depth anchoring first pass only |
-| S4 claims on T0 (RQ2, RQ3) | does the method work? | **G2 2026-12-17** | ⬜ scorers not built |
-| S5 scale-up | does it hold beyond one scene? | 2027-01-21 | ⬜ |
-| S6 transfer in sim (RQ4) | does it survive PX4 flight? | **G3 2027-01-07**, T2 by 2027-02-11 | 🟡 rigs flown, sparse T0–T1 on Buddha |
-| S7 real flight (RQ4) | does it survive a real drone? | **G4 2027-03-25** | ⬜ needs bisg Phase 5 |
-| S8 paper + release | | **G5 2027-04-22** | ⬜ |
+| Step | What it settles | State |
+|---|---|---|
+| S1 frozen evaluation (G1) | can we trust the score? | 🟡 V2 green (front end too, range 0.006); G1 text aligned; N@q proposed, waiting on reconstruction; coverage AUC not built |
+| S2 registration (RQ1) | do the chosen views survive SfM? | ⬜ problem diagnosed, predictor not started |
+| S3 C1 components (RQ3) | do the monocular planner's parts work? | 🟡 depth anchoring first pass only |
+| S4 claims on T0 (RQ2, RQ3; G2) | does the method work? | ⬜ scorers not built |
+| S5 scale-up | does it hold beyond one scene? | ⬜ |
+| S6 transfer in sim (RQ4; G3) | does it survive PX4 flight? | 🟡 rigs flown, sparse T0–T1 on Buddha |
+| S7 real flight (RQ4; G4) | does it survive a real drone? | ⬜ needs bisg Phase 5 |
+| S8 paper + release (G5) | | ⬜ |
+
+No step has a fixed date. Gates G1–G5 mark which step a paper gate waits on ([publication-plan.md §5](../paper/publication-plan.md#5-timeline-and-gates)).
 
 ## Next up
 
@@ -64,27 +66,28 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 
 ## To do, by step
 
-### S1: frozen evaluation (G1 2026-11-12)
+### S1: frozen evaluation (G1)
 - [ ] Decide and write down N@q relative to `F_ref`, with reconstruction (proposed in [methodology.md §6](../methodology.md#6-statistics), 2026-11-05: q = 0.9 headline). The Chair reference never reached 0.9 of its own F, and it returns in S5
 - [x] V2: same cell 5 times, F within 0.01: 0.8194 ×5, range 0 (mapping + MVS from stored features, 2026-11-05)
 - [x] V2 front end: repeat from the images, same cell, F within 0.01: range 0.0061 (0.8164-0.8225) over 5, though the SfM database differs per repeat (`bench/v2_repeat.py 5 --front`, 2026-12-02)
+- [ ] Coverage AUC in `bench/report.py` (a [benchmark.md](../paper/benchmark.md) metric, roadmap Phase 2; not built)
 - [x] Align G1 in [publication-plan.md §5](../paper/publication-plan.md#5-timeline-and-gates) with roadmap S1; the Tammes pool is S5 (2026-12-02, docs consolidation on `acquisition`)
 
-### S2: registration (2026-11-26)
+### S2: registration
 - [ ] Predictor of SfM registration to replace `coverage.min_overlap`, shared by every adaptive method (`kinetix/coverage.py`: shared path, own PR)
 - [ ] V3 overlap half: ρ ≥ 0.7 (now 0.24)
 - [ ] Re-run `config/bench/oracle.yaml`; V4 green: oracle ≥ every GT-free method (now 1 of 24 cells). The oracle stays as [methodology.md](../methodology.md) defines it, the GT upper bound (user, 2026-12-02, for now)
 - [ ] Set the default `coverage.k_min` (2 in `common.yaml`; 3 was as good or better in the oracle runs)
 - [ ] Novelty sweep for the Registration contribution before calling the result a contribution
 
-### S3: C1 components (2026-12-10)
+### S3: C1 components
 - [ ] `mapping/state.py`: online pycolmap ReconState. V5c: same registered set as offline SfM, centres within 1 % of D
 - [ ] V5a again with the anchors an online model really has at 5–20 views, and against `mono_stereo_anchor`
 - [ ] `mapping/depth/`: depth sources selected by `sensing.plan_depth`
 - [ ] TSDF from anchored depth. V5b: IoU ≥ 0.7 against the map from GT depth
 - [ ] V5d: planning step under 2 s at 40 frames
 
-### S4: claims on T0 (G2 2026-12-17)
+### S4: claims on T0 (G2)
 - [ ] Scorers `sfm_uncertainty`, `depth_frontier`, `combo` (`planner/scorers/` holds no scorer files yet)
 - [ ] Sensing presets `config/sensing/*.yaml`: mono, mono_noprior, stereo_plan, stereo_full, oracle_depth
 - [ ] Anchoring variants and `recon.pose_source: sfm | prior | gt`
@@ -94,15 +97,16 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 - [ ] `orbit` seeds are not independent at large budgets: all 3 use the same 24 views, only the order differs (view overlap 0.67 at N = 20, 1.00 at 24). Decide how V6 counts them
 - [ ] Novelty sweep #1, including registration-aware NBV
 
-### S5: scale-up (2027-01-21)
+### S5: scale-up
 - [ ] Freeze planner weights on `office_buddha` before any new scene runs
 - [ ] Check asset licences (SimReady, Objaverse++, GSO, OmniObject3D), then fix the object set
 - [ ] Back to 8–10 scenes, at least 3 from GSO/Objaverse++; restore `office_monster` and `office_chair` from git
 - [ ] `tammes:128` pool with reachability masks and the 10 % test split
 - [ ] Pools with ZED SDK depth (`render_server.py --zed-depth`), if [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) is accepted
+- [ ] V1 on every new scene: F_ref ≥ 0.8, F rises over the reference prefixes, N@q reachable
 - [ ] Full matrix × 5 seeds, regenerated with one command
 
-### S6: transfer in sim (G3 2027-01-07, T2 by 2027-02-11)
+### S6: transfer in sim (G3 for V7/V8, then T2)
 - [ ] V7: T1 transfer with dense scoring on 2 scenes
 - [ ] V8: pose noise on T0, up to 5 cm + 2°
 - [ ] Flight gate review ([methodology.md §5](../methodology.md#5-flight-gate-before-px4--ros)) and T2 protocol fixed in advance. **No new T2 work for the object paper before this**
@@ -112,15 +116,17 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 - [ ] `zed_mapping` baseline and the ZED half of the depth study
 - [ ] Freeze the method at G3: bug fixes only after that
 
-### S7: real flight (G4 2027-03-25, needs bisg Phase 5)
+### S7: real flight (G4, needs bisg Phase 5)
 - [ ] Arrange the scanner for real-object ground truth, by G3
 - [ ] Decide the ZED mount pitch (Q1)
 - [ ] 3 real objects with scanned GT; runs of `orbit_rings`, `fvs`, Kinetix, `stereo_plan`
 
-### S8: paper + release (G5 2027-04-22)
+### S8: paper + release (G5)
 - [ ] Every table regenerates from `kinetix bench`
 - [ ] Release pools or their generators, depending on licences
 - [ ] Flight video (T2 and T3)
+- [ ] Novelty sweep #2 at G5, arXiv of the last 3 months
+- [ ] [publication-plan.md §8](../paper/publication-plan.md#8-pre-submission-checklist) pre-submission checklist green
 
 ## Waiting on reconstruction
 - [ ] Stereo-rig SfM (`recon_input: stereo_rig`): needed for `stereo_full` and the stereo baselines in S4
@@ -129,6 +135,7 @@ PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the 
 
 ## Decisions (both areas)
 - [ ] Accept or reject [D14](../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (RQ1–RQ4, Registration–Transfer). C1–C5 stay in force until then
+- [ ] Scene count before S5: the flight gate ([methodology.md §5](../methodology.md#5-flight-gate-before-px4--ros) item 1: V0–V4 on 3 scenes), V6 and the roadmap Phase 3 exit test still say 3 scenes, but the testbed is one scene until S5 and S6 runs alongside S5. Decide which wins
 - [ ] Two-paper split, planning paper at IROS 2027 (deadline 2027-03-01; confirm on the IROS site)
 - [ ] Research scope: objects only, objects now + a room paper later (recommended), rooms only, or both in one paper. Options and
   candidate room contributions R-1–R-5: [scope.md](../paper/scope.md#5-options)
