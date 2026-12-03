@@ -1,8 +1,8 @@
-# Decisions (ADRs)
+# Decisions
 
 Short records. A decision changes only with a new entry that supersedes the old one.
 
-## ADR-K01 — Reuse bisg_isaac as the platform, through its interface contract only (2026-10-08, accepted)
+## D01 — Reuse bisg_isaac as the platform, through its interface contract only (2026-10-08, accepted)
 
 **Context.** The work plan needs Isaac Sim + Pegasus + PX4 SITL + MAVROS. That stack already exists
 and is verified in `~/bisg_isaac` (Isaac 6.0, PX4 v1.17, MAVROS, ROS 2 Jazzy, same drone as the hardware).
@@ -13,7 +13,7 @@ under its rules.
 **Consequences.** No sim maintenance here. The same code flies sim and hardware. Kinetix depends on
 bisg image tags (recorded in `run.yaml`). Until bisg has `vehicle/cmd`, `MavrosRig` streams setpoints itself.
 
-## ADR-K02 — Discrete view pools (T0) as the primary research loop (2026-10-08, accepted)
+## D02 — Discrete view pools (T0) as the primary research loop (2026-10-08, accepted)
 
 **Context.** Flying every experiment in Isaac runs at 0.3–0.5× real time. A benchmark of hundreds of runs is not feasible that way.
 **Decision.** Pre-render dense view pools with Isaac (T1 batch). Most development and benchmarking
@@ -21,7 +21,7 @@ selects from pools (T0). Continuous-pose (T1) and flown (T2) runs are a transfer
 **Consequences.** Deterministic, CI-able, minutes per matrix. The view space is discretised, so pool
 density is a parameter and must be reported. Real dense captures become real pools with the same code.
 
-## ADR-K03 — Monocular rule (2026-10-08, **superseded by ADR-K07**)
+## D03 — Monocular rule (2026-10-08, **superseded by D07**)
 
 **Decision.** Planning and reconstruction use only the left ZED image + `camera_info` + the vehicle
 pose. Right image, ZED depth, point cloud, disparity, mapping and ZED odometry topics are forbidden
@@ -29,16 +29,16 @@ in `MavrosRig`, and a unit test checks this. The vehicle pose (EKF2, fed by ZED 
 is allowed as navigation and as a metric prior. Its use for reconstruction is an ablation axis
 (`pose_source`) and is reported (Q5).
 
-## ADR-K04 — pycolmap as the only SfM backend; COLMAP-format everywhere (2026-10-08, accepted)
+## D04 — pycolmap as the only SfM backend; COLMAP-format everywhere (2026-10-08, accepted)
 
 **Decision.** Online and offline SfM use pycolmap (4.x: incremental and global mapping, triangulation, BA,
 Sim3 alignment from Python). Every run stores COLMAP binary models, so any COLMAP-compatible tool
 (MVS, 3DGS, nerfstudio) consumes the output. Dense MVS uses the CUDA `colmap/colmap` container
 because the pip wheel is CPU-only.
 **Consequences.** One dependency for geometry, and compatibility with the archival photogrammetry
-workflow (a stated gap in related work). Online speed is limited by re-running mapping (v1) until v2 (K5).
+workflow (a stated gap in related work). Online speed is limited by re-running mapping (v1) until v2 (Phase 5).
 
-## ADR-K05 — Python package with a uv venv; Docker only where ROS or Isaac is needed (2026-10-08, accepted)
+## D05 — Python package with a uv venv; Docker only where ROS or Isaac is needed (2026-10-08, accepted)
 
 **Decision.** `uv` venv on the host (Python 3.12) for core, T0, offline and bench. One `kinetix` image
 (`ros:jazzy-ros-base` + the same lockfile, `--system-site-packages` for `rclpy`) for T1/T2/T3.
@@ -46,12 +46,12 @@ The host never gets a ROS install (matches bisg).
 **Consequences.** Fast iteration without containers for most work. The same `uv.lock` in both places
 keeps versions identical.
 
-## ADR-K06 — Stop-and-shoot capture in v1 (2026-10-08, accepted)
+## D06 — Stop-and-shoot capture in v1 (2026-10-08, accepted)
 
 **Decision.** The rig settles before every capture (no motion blur, exact poses, simple timing).
-Capture on the move is a K5 optimisation with its own benchmark row (flight-time metric).
+Capture on the move is a Phase 5 optimisation with its own benchmark row (flight-time metric).
 
-## ADR-K07 — Sensing mode is an experiment axis: monocular method, stereo comparison (2026-10-08, accepted)
+## D07 — Sensing mode is an experiment axis: monocular method, stereo comparison (2026-10-08, accepted)
 
 **Context.** The drone carries a ZED Mini (stereo). A monocular-only design leaves "why not use the
 stereo?" unanswered, and ActMVS (2026) narrows the monocular novelty claim. Study:
@@ -61,11 +61,11 @@ stereo?" unanswered, and ActMVS (2026) narrows the monocular novelty claim. Stud
 Kinetix method. Stereo presets are comparisons that run through the same loop, offline pipeline and
 metrics. The rig's topic whitelist is derived from the mode. ZED point cloud, mapping and odometry
 are never Kinetix inputs. Pools always store left + right + GT depth.
-**Consequences.** Pools are about 2× larger. One more dependency at K3 (FoundationStereo; SGBM fallback).
+**Consequences.** Pools are about 2× larger. One more dependency at Phase 3 (FoundationStereo; SGBM fallback).
 A depth study is needed to justify learned stereo as a stand-in for the ZED SDK on T0. The paper's claim
 becomes a measured mono-vs-stereo trade-off instead of an assumption.
 
-## ADR-K08 — Position Kinetix as a measurement paper; strengthen baselines and protocol compatibility (2026-10-08, accepted)
+## D08 — Position Kinetix as a measurement paper; strengthen baselines and protocol compatibility (2026-10-08, accepted)
 
 **Context.** The novelty search ([paper/research/reports/kinetix-novelty-search.md](paper/research/reports/kinetix-novelty-search.md))
 found the image-saving headline, "first monocular active reconstruction" and "foundation depth in NBV" already
@@ -75,10 +75,10 @@ reported result against the strongest baselines. The baseline set grows to fixed
 + `fisherrf` + `ma_scvp`. Pools add an ObjView-Bench-compatible `tammes:128` layout with reachability masks. Metrics add
 N@q at q ∈ {0.9, 0.95} with reference-density sensitivity, coverage AUC, K = 5/30 budgets and Kendall's τ across tiers.
 C1 must win a decisive anchoring ablation (go/no-go at G2).
-**Consequences.** More baseline integration work in K2–K3 (two external code bases). The object set must include
+**Consequences.** More baseline integration work in Phases 2–3 (two external code bases). The object set must include
 community-pool objects and is constrained by licences. Real flights must be quantitative.
 
-## ADR-K09 — ROS 2 pipeline: ROS at the edges, one goto action + one snapshot service (2026-10-10, proposed)
+## D09 — ROS 2 pipeline: ROS at the edges, one goto action + one snapshot service (2026-10-10, proposed)
 
 **Context.** T1/T2/T3 need ROS. The current design uses two rig adapters (`IsaacRenderRig` and `MavrosRig`) that speak different
 protocols. The design has a T1 request/response emulated over topics, and `MavrosRig` subscribes to 30 Hz HD1080 image streams (≈ 250 MB/s each on
@@ -89,11 +89,11 @@ lazy sensor subscription, stream whitelist from the sensing mode). The T1 render
 client, `RosRig`, covers T1–T3. Kinetix itself publishes only `kinetix/status`, `kinetix/viz` and `kinetix/recon/points`, all transient-local and the last two only while subscribed.
 **Consequences.** Steady-state traffic ≈ 50 KB/s plus one lossless frame set per view. A `kinetix_msgs` package is built in the kinetix image.
 `goto` / `snapshot` carry no Kinetix types, so bisg can adopt them (`goto` = the contract's `offboard_controller`).
-interfaces.md §4/§5 change on acceptance. The latency and QoS assumptions are measured at K4 (acquisition/ros-pipeline.md §8).
+[interfaces.md §4](interfaces.md#4-ros-2-interface-t2t3-acquisitionrigmavrospy)/§5 change on acceptance. The latency and QoS assumptions are measured at Phase 4 ([acquisition/ros-pipeline.md §8](acquisition/ros-pipeline.md#8-changes-against-interfacesmd-and-open-measurements)).
 
-## ADR-K10 — Pools carry real ZED SDK depth, rendered through the twin (2026-10-10, proposed)
+## D10 — Pools carry real ZED SDK depth, rendered through the twin (2026-10-10, proposed)
 
-**Context.** ADR-K07 planned FoundationStereo (SGBM fallback) as the stereo depth of T0/T1 pools because the ZED SDK cannot read
+**Context.** [D07](#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted) planned FoundationStereo (SGBM fallback) as the stereo depth of T0/T1 pools because the ZED SDK cannot read
 stored images, which left Q6 (is learned stereo a fair stand-in for the SDK?) open. bisg's pool-depth probe (2026-10-10,
 bisg `docs/zed-sdk-sim.md`) streamed teleported views of the ZED_M twin into the real SDK. Depth settled ≤ 0.54 s after a teleport, with median error
 0.35 % (0.3–2 m) / 0.65 % (2–5 m) and revisits within 0.5–0.8 %, at ~0.7 s per view.
@@ -104,7 +104,7 @@ bisg `docs/zed-sdk-sim.md`) streamed teleported views of the ZED_M twin into the
 by two float32 maps per view. Sim stereo has no sensor noise, so sim SDK depth is an upper bound; the real half of the depth study uses
 SVO recordings (`./bisg zed record`). Q6 is closed if this is accepted.
 
-## ADR-K11 — Room scenes: the whole room is the reconstruction target (2026-10-17, accepted)
+## D11 — Room scenes: the whole room is the reconstruction target (2026-10-17, accepted)
 
 **Context.** The user's target changed from one object to **photogrammetry of an entire room** (bisg's default world is now the
 Isaac Simple Warehouse, 19.3 × 29.8 × 9 m inside). The scene format (one `roi` box, `standoff_m` to its surface), the ring-stack
@@ -115,8 +115,8 @@ reconstruct, and obstacles (racks, carts) both block flight and are part of the 
 the `no_fly` boxes occlude it (`kinetix/coverage.py`, same triangulation rule as objects: two rays ≥ `tri_min_deg` apart).
 Candidates are a 4-DoF grid in the `workspace` (`acquisition/planner/sampler.py` `GridSampler`). A candidate is only worth flying to if
 at least `min_overlap` of what it sees is already seen, so every new image can register in SfM (connectivity, which an
-object orbit gets for free). Room-specific defaults live in `acquisition/config/room.yaml`, layered automatically after `default.yaml` for room
-scenes. The online model is still the GT-free coverage proxy; offline, `kinetix sfm` reconstructs the captured images with pycolmap
+object orbit gets for free). Room-specific defaults live in `acquisition/config/room.yaml`, layered automatically after `common.yaml` for room
+scenes (object scenes get `object.yaml`). The online model is still the GT-free coverage proxy; offline, `kinetix sfm` reconstructs the captured images with pycolmap
 (registration, ATE, completeness against the proxy surface). The MAVROS rig records each flight to an MCAP rosbag in the run dir.
 **Evidence (2026-10-17, Warehouse, T2).** Flight 1 (47 views planned with a 35° match limit and a 30 % overlap fraction, 351 m,
 21 min, landed): exhaustive SIFT matching "verified" 817 of 1128 pairs, most of them false matches between identical 6 m bays
@@ -127,13 +127,13 @@ below 30° between the views, 0.15 at 30-45°, 0.04 at 60-90°, 0 beyond. So the
 shared-surface gate (`min_shared` 120 points) instead of a fraction, and offline SfM pairs images by co-visibility + the rig check.
 **Consequences.** The proxy is a box room: interior structure that is not a `no_fly` box (roof rafters, wall pillars) neither occludes
 nor counts. Repetitive interiors make pure SfM unreliable without the rig poses: the rig check uses EKF2 relative poses (Q5: the
-drone pose as a prior), so `pose_source: sfm` alone is not enough here. The paper claims C1–C5 (paper/publication-plan.md) are written for objects; whether the room becomes the paper's target or
-a second scene class is open and does not change them yet. The K3 scorers (`sfm_uncertainty`, `depth_frontier`, `combo`) will need
+drone pose as a prior), so `pose_source: sfm` alone is not enough here. The paper claims C1–C5 ([paper/publication-plan.md](paper/publication-plan.md)) are written for objects; whether the room becomes the paper's target or
+a second scene class is open and does not change them yet. The Phase 3 scorers (`sfm_uncertainty`, `depth_frontier`, `combo`) will need
 the same inside-out visibility, which `kinetix/coverage.py` now provides.
 
-## ADR-K12 — Rooms: plan the tour before take-off, fly it continuously, triangulate at the rig poses (2026-10-18, accepted)
+## D12 — Rooms: plan the tour before take-off, fly it continuously, triangulate at the rig poses (2026-10-18, accepted)
 
-**Context.** Stop-and-shoot NBV in the Warehouse (ADR-K11) took 12-17 min of drone time (26-28 min wall at the sim's RTF 0.47-0.6):
+**Context.** Stop-and-shoot NBV in the Warehouse ([D11](#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)) took 12-17 min of drone time (26-28 min wall at the sim's RTF 0.47-0.6):
 62 % of it flying 6.6 m zig-zag hops at 0.8 m/s (the greedy next view ignores the route), 38 % stopping (accelerate, turn, settle,
 grab: 5.2 s per view). Planning was 2 % (0.6 s per step). The long path also made the VIO drift (random walk, 0.3-2.4 m per
 350-416 m) and exposed bisg's R9 wrapper crash (one flight lost after 24 min). The target is a 5-10 min flight. Images are cheap
@@ -145,7 +145,7 @@ without travel cost, an open TSP (nearest neighbour + 2-opt, metres + 1 m per ra
 a time-parameterised carrot at `cruise_mps` 1.0 with turns paced at `yaw_rate_deg_s`, keyframes every 0.4 m / 6° from the continuous
 left stream, no stopping. Offline (`kinetix sfm`): `video` pairing (10 sequential neighbours + 8 most co-visible frames, rig-checked)
 and `pose_source: prior` (triangulate at the EKF2 poses, bundle adjustment with fixed intrinsics, re-triangulate), the default for
-tours. Stop-and-shoot (ADR-K06) stays for objects and for the NBV research loop.
+tours. Stop-and-shoot ([D06](#d06--stop-and-shoot-capture-in-v1-2026-10-08-accepted)) stays for objects and for the NBV research loop.
 **Evidence (2026-10-18, Warehouse, T2).** Dry: 34 viewpoints, 112 m, 2.2 min est., keyframes give 0.91 proxy coverage (NBV: 71
 images, 416 m). Flown: 32 viewpoints, 108 m, **2.0 min of drone time** (5 min wall from take-off to landing), 403 keyframes, EKF2
 vs GT 0.19 m RMS (max 0.36), landed. SfM: incremental + priors registered 98 % but put the first half of the tour one bay (6 m) off;
@@ -154,16 +154,16 @@ known-pose triangulation + BA: **403/403 cameras, ATE 8.2 cm vs GT (EKF2 itself 
 **Consequences.** The method needs a room map before flight (the scene file: room box + obstacles), so it is coverage planning, not
 exploration; an unknown room needs a first exploration pass. Its quality depends on the rig poses being right to a few decimetres
 over the flight, which a 2-min tour gives in the sim (the real ZED adds its 400 Hz IMU). The online coverage model is a proxy; the
-true completeness needs dense reconstruction (K2).
+true completeness needs dense reconstruction (Phase 2).
 
 
-## ADR-K13 — Unknown rooms: explore with the ZED depth at the EKF2 pose, fit the room, then tour (2026-10-24, accepted; dry rig only)
+## D13 — Unknown rooms: explore with the ZED depth at the EKF2 pose, fit the room, then tour (2026-10-24, accepted; dry rig only)
 
-**Context.** `tour` (ADR-K12) reads the room box and obstacles from the scene file: coverage planning of a known room. A new room
-needs a person to measure and type it in. The drone carries a stereo camera whose depth is already an experiment axis (ADR-K07:
+**Context.** `tour` ([D12](#d12--rooms-plan-the-tour-before-take-off-fly-it-continuously-triangulate-at-the-rig-poses-2026-10-18-accepted)) reads the room box and obstacles from the scene file: coverage planning of a known room. A new room
+needs a person to measure and type it in. The drone carries a stereo camera whose depth is already an experiment axis ([D07](#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted):
 `plan_depth: stereo`); the flight controller's EKF2 already fuses the ZED odometry with its own IMU, barometer, rangefinder and
 optical flow, and is the pose Kinetix flies and reconstructs on. The ZED's own spatial map lives in the ZED's tracking frame, which
-EKF2 corrects, so it is not the map to plan with (ADR-K07 keeps ZED mapping and odometry out of the method).
+EKF2 corrects, so it is not the map to plan with ([D07](#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted) keeps ZED mapping and odometry out of the method).
 **Decision.** `kinetix run --scene … --method tour --explore` (config `explore.*`):
 1. **Live map** (`acquisition/mapping/depthmap.py`): a voxel log-odds grid (0.2 m) fed with the ZED `depth_registered` image at the **rig pose**
    (EKF2 ∘ camera mount). Returns inside 8 m mark a voxel occupied and carve the ray free; a return farther out carves free space up to
@@ -266,3 +266,15 @@ within 0.16 m, the tour flew; but 12 of 20 steps were legs (the targets pull pas
 an 18 x 25 x 2 m obstacle: the sim ZED's floor smeared 0.6 m deep and the obstacle band, `floor_margin_m` above the lowest floor slice,
 sat on the real floor (the tour then flew above 2.9 m: 120 viewpoints, coverage 0.71). The band now starts at most one slice below
 the fitted floor: the dry rooms keep their low crates, the floor boxes of all five Warehouse flight maps are gone on a refit.
+
+## D14 — Four research questions; registration loss becomes a question; N@q becomes a metric (2026-11-02, proposed)
+
+**Context.** [D08](#d08--position-kinetix-as-a-measurement-paper-strengthen-baselines-and-protocol-compatibility-2026-10-08-accepted) set five claims C1–C5. The first dense benchmark ([methodology.md §4.1](methodology.md#41-diagnosis-of-v4-2026-11-01-and-the-fix)) showed that at ≤ 20 images the coverage
+oracle loses to simple baselines because 13–82 % of its views do not register in SfM. N@q's definition is still open (V1), and the
+tier protocol has a peer-reviewed precedent for navigation (Kadian et al., RA-L 2020). Five claims do not fit six RA-L pages.
+**Decision (proposed).** The paper asks RQ1–RQ4 and makes contributions Registration, Sensing, Method and Transfer ([paper/research-questions.md](paper/research-questions.md)):
+Registration = registration loss + a shared registration-aware admissibility rule (new, conditional on RQ1 and a novelty sweep), Sensing = C2,
+Method = C1 (still go/no-go at G2), Transfer = C4 + C5. N@q stays the headline metric, not a contribution. The roadmap is ordered by RQ
+([roadmap.md](roadmap.md) "Steps to submission").
+**Consequences.** [methodology.md §8](methodology.md#8-order-of-work-to-the-flight-gate) step 2b (registration model) becomes the first research step, not a fix. [publication-plan.md §2](paper/publication-plan.md#2-contributions-paper-wording-and-the-evidence-each-needs)
+keeps C1–C5 until both areas accept this decision; on acceptance its §2 table is replaced by [research-questions.md §3](paper/research-questions.md#3-contributions-paper-wording-conditional-where-marked).

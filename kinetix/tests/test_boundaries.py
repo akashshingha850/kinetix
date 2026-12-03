@@ -1,4 +1,4 @@
-"""Who may import whom (architecture.md §4, collaboration.md): the two areas meet only in kinetix/ and the run directory."""
+"""Who may import whom (architecture.md §4, development.md (Working together)): the two areas meet only in kinetix/ and the run directory."""
 import ast
 
 from kinetix.config import ROOT

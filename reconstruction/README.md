@@ -23,7 +23,7 @@ Contents: [1 Scope](#1-scope-and-rules) · [2 Inputs](#2-inputs-a-run-directory)
 ## 1. Scope and rules
 
 Reconstruction owns *what is made from the images*. Acquisition (`acquisition/`) owns which images get taken. Rules from
-[CLAUDE.md](../CLAUDE.md) and [collaboration.md](../docs/collaboration.md) that matter here:
+[CLAUDE.md](../CLAUDE.md) and [Working together](../docs/development.md#working-together) that matter here:
 
 - **Meeting point is the run directory.** Read `data/<run>/`, write only `results/<run>/<method>/`. Never write into `data/`.
 - **No cross-imports.** `reconstruction/` must not import `acquisition/`, and `kinetix/` imports neither area
@@ -32,7 +32,7 @@ Reconstruction owns *what is made from the images*. Acquisition (`acquisition/`)
   `pyproject.toml`, `uv.lock`, `docker/`. Adding a dependency such as `vggt` is a shared-path change, so do it in a separate PR.
 - **Poses are `T_map_cam`**: ENU `map` frame, OpenCV optical camera (x right, y down, z forward), quaternions xyzw. Conversion to
   COLMAP or OpenGL conventions belongs only in `kinetix.geometry`.
-- **Compare on frozen runs only.** The benchmark run list is in [collaboration.md](../docs/collaboration.md). Add runs, never edit a
+- **Compare on frozen runs only.** The benchmark run list is in [Working together](../docs/development.md#working-together). Add runs, never edit a
   listed one. Currently: `20261028-163032_warehouse_room_tour-explore-optimized_mavros_s0` (267 keyframes).
 - Update [docs/reconstruction/todo.md](../docs/reconstruction/todo.md) when work finishes. That is your todo file. Do not edit
   `docs/acquisition/todo.md`.
@@ -69,7 +69,7 @@ Explore views have indices 900000 and up (`pool_id` `explore_<n>`). Some have ve
 
 **The data is not in git.** At the time of writing there is no `data/` folder on this machine and `KINETIX_DATA` is unset. Copy the
 frozen run from shared storage without the rosbag: `rsync -a --exclude rosbag <host>:<path>/data/<run> data/`
-([collaboration.md](../docs/collaboration.md)).
+([Working together](../docs/development.md#working-together)).
 
 ## 3. What exists today: `sfm.py`
 
@@ -122,7 +122,7 @@ repo and paper before you rely on it. Also check each model's code and weight **
 
 ### 4.2 Proposed layout
 
-One module per method (the convention in collaboration.md), all with the same signature:
+One module per method (the convention in development.md (Working together)), all with the same signature:
 
 ```
 reconstruction/
@@ -270,7 +270,7 @@ From [docs/reconstruction/todo.md](../docs/reconstruction/todo.md), in the order
 
 ## 8. Working on this branch
 
-`reconstruction` is a long-lived branch from `main` ([collaboration.md](../docs/collaboration.md)):
+`reconstruction` is a long-lived branch from `main` ([Working together](../docs/development.md#working-together)):
 
 - Local branch note: a plain `git checkout reconstruction` fails in this repo because `reconstruction/` is also a folder name.
   Use `git switch reconstruction` (or `git checkout reconstruction --`).

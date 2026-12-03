@@ -1,5 +1,7 @@
 # Room photogrammetry with a camera-only indoor drone: what is taken, what is open
 
+> **Updated 2026-12-02** in [Kinetix literature update December 2026](Kinetix%20literature%20update%20December%202026.md) (AGE-Capture, TRACE, Grech et al., three missed works); the question below is still open.
+
 Scoping review, 2026-10-28. Question: what has been published on autonomous image acquisition for room-scale photogrammetry by a drone
 under the Kinetix constraints, and which problem is still open? Constraints: **good accuracy, no GNSS, as few images as possible,
 stereo and monocular RGB, no LiDAR but stereo depth (ZED Mini), as short a flight as possible.** It complements the object-scale
@@ -76,7 +78,7 @@ map. Reconstructability heuristics built on GSD and parallax are taken outdoors 
    GNSS poses, long ranges and textured facades. No study found measures how distance/GSD, parallax and overlap drive SfM accuracy in a
    room, where walls are textureless, ranges are short, the ceiling is far and the pose prior drifts. ICON [1,2] reports one acquisition
    per room, with no ablation. Kinetix data already shows this mechanism: flight `163032` triangulated 84 % of its points from more than 9 m away,
-   with a median parallax of 7.5°, and reached only 33 % wall completeness (docs/acquisition/todo.md).
+   with a median parallax of 7.5°, and reached only 33 % wall completeness (docs/acquisition/log.md).
 2. **The fewest images and shortest flight for a stated accuracy, camera-only, in real flight.** Fast-coverage planners [14–16] minimise
    time but need LiDAR or a known model. The time-budgeted indoor planner [8] is sim-only. Outdoor planners [17–21] minimise path, not
    images at an accuracy target. No work reports an images × flight-time × accuracy trade-off (a Pareto front) for an indoor

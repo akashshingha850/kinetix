@@ -14,7 +14,7 @@ Coverage path planning — finding a path that visits all points of an area or v
 
 - **Classic 2D Coverage (Boustrophedon / Lawnmower)**: Parallel back-and-forth sweeps over a polygon, implemented by DJI Terra, Pix4DCapture, and most commercial planners. A reformulation as a Generalized Traveling Salesman Problem [\[7\]](#ref7) minimizes transition costs between cells, achieving 14% lower path cost. These methods are efficient on flat terrain but are open-loop — they do not respond to reconstruction quality and generate far more images than necessary.
 - **3D Coverage for Terrain & Structures**: CPP has been extended to 3D terrain [\[8\]](#ref8), generating UAV paths that minimize battery consumption while achieving photogrammetric coverage of complex surfaces, and to large structures such as buildings via multi-UAV CPP [\[9\]](#ref9). These approaches require a known 3D model as input — they are model-based and cannot handle unknown or partially known indoor objects.
-- **Adaptive CPP**: An explore-then-exploit approach for aerial 3D reconstruction [\[10\]](#ref10) first builds a coarse proxy from an initial exploratory flight, then targets low-quality regions with subsequent exploitation flights. A separate line of work adapts UAV altitude and resolution online based on incoming semantic segmentation quality [\[11\]](#ref11). These works demonstrate that adaptive replanning substantially reduces flight time and image count.
+- **Adaptive CPP**: An explore-then-exploit approach for aerial 3D reconstruction [\[10\]](#ref10) first builds a coarse proxy from an initial exploratory flight, then targets low-quality regions with subsequent exploitation flights. Geo-NeRF [\[50\]](#ref50) uses the same two-stage structure for close-range capture. A coarse flight trains a NeRF that is put in metric scale with RTK poses. One viewpoint per mesh face is then placed 5 cm out along the face normal, merged by KD-tree grouping and ordered by nearest neighbour. Planning on the NeRF mesh instead of an SfM+MVS mesh adds 4.2–4.9 dB PSNR. The work is outdoors, plans once with no view selection, and reports image metrics only (two targets, no geometric ground truth). A separate line of work adapts UAV altitude and resolution online based on incoming semantic segmentation quality [\[11\]](#ref11). These works demonstrate that adaptive replanning substantially reduces flight time and image count.
 - **Survey**: A comprehensive review of model-free and model-based viewpoint and path-planning algorithms for UAV-based 3D reconstruction [\[12\]](#ref12) covers both CPP and NBV paradigms and documents the shift toward adaptive, scene-aware methods.
 
 Collectively, CPP methods represent the state of practice. Kinetix departs from CPP by replacing fixed-coverage geometry with uncertainty-driven NBV selection, requiring no pre-existing 3D model, and optimizing directly for reconstruction quality rather than area coverage.
@@ -57,14 +57,69 @@ Found by the novelty search ([reports/kinetix-novelty-search.md](reports/kinetix
 
 Common pattern: every geometric evaluator above scores its *own* reconstruction (back-projected depth, online 3DGS, neural surface). None evaluates the selected image set through an unmodified COLMAP SfM→MVS pipeline against a GT mesh.
 
+## Update 2026-12-02 (literature search, [report](reports/Kinetix%20literature%20update%20December%202026.md))
+
+Five searches, one per claim plus rooms; notes in `research_notes/Kinetix literature update December 2026/`. Every "open" below is an
+absence-of-evidence finding (no proceedings tables of contents were swept). Items marked *(to check)* in the references were seen only
+as an abstract or search snippet.
+
+- **Status changes of the closest works.** ObjView-Bench [\[46\]](#ref46) is accepted to NeurIPS 2026 (per arXiv v2) and released code and
+  data on 2026-10-27; it is RGB-D only (no SfM/MVS), counts K = 5/30 after one start view, and at K = 30 all methods tie (normalised
+  coverage ≈ 0.998). Its harness bundles MA-SCVP [\[47\]](#ref47), NBV-Net and BENBV-Net [\[76\]](#ref76). Hestia [\[37\]](#ref37) (v4, WACV 2026) has public
+  BSD-3 training code and a real-drone demo repo (MASt3R depth); still no quantitative real-world result. ActMVS [\[35\]](#ref35) has MIT code
+  (scene-level, sim only). PUN [\[45\]](#ref45) is ICLR 2026 with code. AREA3D [\[66\]](#ref66) (CVPR 2026): VGGT depth confidence + a VLM
+  semantic field, poses given, rendering metrics only, simulation only. VIN-NBV: unchanged, no code.
+- **Registration and view selection (Registration contribution).** No paper measures the share of NBV-selected views that COLMAP fails to register, or a
+  pre-capture predictor of registration used inside a planner. Overlap / connectivity constraints are taken: Grech et al.
+  [\[67\]](#ref67) score viewpoint sets on parallax, overlap and view-graph connectivity for SfM (sim, outdoor); Wang et al.
+  [\[68\]](#ref68) define "an NBV problem for SfM" (RL, object scale; full text not read, the closest framing); Mauro et al.
+  [\[69\]](#ref69) and Schmid et al. [\[70\]](#ref70) select views from sparse-SfM content or under MVS overlap constraints. Registration
+  failure at few views is reported outside NBV: COLMAP registers 3 of 12 random views of a scene [\[71\]](#ref71); pair selection raises the
+  registered share from 0.78 to 0.93 [\[72\]](#ref72). Learned co-visibility exists but is not used in a planner [\[73\]](#ref73).
+  Localizability-aware planning keeps VO/SLAM tracking alive between close frames, a different problem from wide-baseline offline SfM.
+- **Anchored foundation depth (Method).** Offline, SfM sparse points already correct monocular depth before TSDF fusion
+  [\[74\]](#ref74), and VFM-Recon [\[75\]](#ref75) aligns foundation-model depth before volumetric fusion; neither plans views. Online scale
+  alignment to SLAM/VIO points exists for mapping. Nothing found anchors relative depth to the planner's own incremental SfM to score
+  views. On an AGX Orin benchmark [\[77\]](#ref77) (preprint, author from a stereo company), after scale fitting MoGe-2 / UniDepthV2 reach
+  ~3.8–3.9 % AbsRel vs ~8.9 % for DA-V2-S; raw metric output is 12–60 % off; 17–46 % of monocular points at depth edges are flying
+  points vs 2–9 % for learned stereo; TensorRT FP16 changed DA-V2-S output by 17.5 %.
+- **Mono vs stereo in one planner (Sensing).** Still not found. AGE-Capture [\[78\]](#ref78) uses one camera-ray interface for RGB and
+  range sensors but (in the part read) does not ablate sensing; it is LiDAR-based and reports PSNR only.
+- **Evaluation, N@q and tier transfer (Transfer).** Views-to-a-coverage-level (BENBV-Net [\[76\]](#ref76)) and normalising to a dense
+  reference (ObjView-Bench's NSC; Wang, Alsadik & Nex [\[79\]](#ref79) with Metashape) exist separately; N@q combines them with a
+  photogrammetric F-score. Active View Selector [\[80\]](#ref80) scores F-score at 1 % through MASt3R-SfM, not COLMAP. A review states
+  that a SITL → HIL → indoor → outdoor evaluation ladder for UAV camera planning is "suggested but not yet established" [\[81\]](#ref81);
+  sim-to-real rank metrics come from navigation [\[55\]](#ref55) and real-to-sim robot evaluation [\[82\]](#ref82). No NBV paper on
+  Isaac Sim + PX4 SITL was found.
+- **Rooms (parked track).** The 2026-10-28 question is still open. AGE-Capture [\[78\]](#ref78) now holds real indoor UAV capture that
+  stops itself (9 real scenes, Jetson Orin NX, LiDAR + FAST-LIVO2, PSNR only, no geometric error vs a scan); TRACE [\[83\]](#ref83)
+  plans whole trajectories (sim RGB-D). The October review missed an ICRA 2024 indoor UAV implicit-reconstruction paper [\[84\]](#ref84).
+
 ## Gaps This Work Addresses
 
-- **Scale from the reconstruction itself**: prior foundation-depth NBV takes scale from a depth sensor [\[38\]](#ref38) or uses a metric-depth model directly [\[39\]](#ref39). Naive monocular depth is unreliable for planning [\[35\]](#ref35). Kinetix anchors relative depth to the online SfM model and combines it with SfM uncertainty, so planning needs no depth sensor and no metric-depth model (C1).
-- **What depth is for**: no work keeps one NBV planner fixed and swaps monocular, small-baseline stereo and RGB-D input. Cross-paper comparisons mix planners and representations [\[35\]](#ref35). Kinetix separates depth for planning from depth as reconstruction input in a 2×2 design on one drone (C2).
-- **Images-to-quality**: efficiency is reported as coverage AUC, coverage at a budget, or views to a PSNR level [\[44\]](#ref44). Kinetix formalises N@q against a dense capture of the same object, with geometric F-score (C3).
-- **Realism tiers**: object NBV benchmarks are depth-rendered view spheres [\[46\]](#ref46) or simulators without flight dynamics. No protocol measures how rankings shift from photoreal replay to PX4 SITL to real indoor flight (C4).
-- **Photogrammetry-compatible, quantitative real flights**: drone object NBV with real flights reports qualitative results [\[37\]](#ref37) or predates modern pipelines [\[42\]](#ref42). Kinetix reports Chamfer/F-score/N@q on real flights through unmodified COLMAP → MVS/3DGS (C5).
-- **CPP vs NBV**: CPP methods [\[8\]](#ref8), [\[7\]](#ref7) plan globally but cannot react to local reconstruction quality. The image-count reduction over fixed patterns is reported as a result consistent with [\[42\]](#ref42)–[\[45\]](#ref45), measured against the strongest baseline.
+Claims C1–C5 stay in force until [D14](../../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (the four contributions, [research-questions.md](../research-questions.md)) is accepted; each gap names both.
+
+- **Registration loss (Registration; new since 2026-11-02)**: NBV papers score their own reconstruction, so none measures how many planned views
+  unmodified COLMAP fails to register at 5–30 images, or what F-score that costs. Overlap and connectivity terms are taken
+  [\[67\]](#ref67)–[\[70\]](#ref70); a pre-capture predictor of COLMAP registration, validated against COLMAP and shared by every compared
+  method as an admissibility gate, is not.
+- **Scale from the reconstruction itself (C1 / Method)**: prior foundation-depth NBV takes scale from a depth sensor [\[38\]](#ref38), uses a
+  metric-depth model [\[39\]](#ref39) or a feed-forward model's confidence with given poses [\[66\]](#ref66); SfM-anchored depth fusion
+  exists offline [\[74\]](#ref74), [\[75\]](#ref75). Naive monocular depth is unreliable for planning [\[35\]](#ref35), [\[77\]](#ref77). Kinetix
+  anchors relative depth *online* to its own incremental SfM and uses it to score views, so planning needs no depth sensor and no
+  metric-depth model.
+- **What depth is for (C2 / Sensing)**: no work keeps one NBV planner fixed and swaps monocular, small-baseline stereo and RGB-D input;
+  cross-paper comparisons mix planners and representations [\[35\]](#ref35). In the planning paper alone this reads "depth *for choosing
+  views*"; separating it from depth as reconstruction input needs both papers ([research-questions.md §6](../research-questions.md#6-two-papers-planning-now-reconstruction-later-proposed-2026-11-02-needs-both-areas)).
+- **Images-to-quality (C3, a metric under [D14](../../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed))**: views to a coverage level [\[76\]](#ref76) and normalisation to a dense reference
+  [\[46\]](#ref46), [\[79\]](#ref79) exist separately; N@q combines them with a photogrammetric F-score against a dense capture of the same object.
+- **Realism tiers (C4 / Transfer)**: object NBV benchmarks are depth-based view spheres [\[46\]](#ref46) or simulators without flight dynamics; the
+  staged ladder is named as missing [\[81\]](#ref81). No protocol measures how rankings shift from photoreal replay to PX4 SITL to real flight.
+- **Quantitative real flights through unmodified COLMAP (C5 / Transfer)**: drone object NBV with real flights is qualitative [\[37\]](#ref37) or
+  predates modern pipelines [\[42\]](#ref42); other photogrammetric evaluations use MASt3R-SfM [\[80\]](#ref80) or Metashape [\[79\]](#ref79).
+  Kinetix reports Chamfer / F-score / N@q on real flights through unmodified COLMAP → MVS against scanned GT.
+- **CPP vs NBV**: CPP methods [\[8\]](#ref8), [\[7\]](#ref7) plan globally but cannot react to local reconstruction quality. The image-count
+  reduction over fixed patterns is a result consistent with [\[42\]](#ref42)–[\[45\]](#ref45), measured against the strongest baseline.
 
 ## References
 
@@ -169,3 +224,80 @@ arXiv use their arXiv DOI (`10.48550/arXiv.*`). Where an arXiv version exists it
 <a id="ref48"></a>[48] W. Jiang, B. Lei, and K. Daniilidis, "FisherRF: Active view selection and mapping with radiance fields using Fisher information," in *Computer Vision – ECCV 2024*, Lecture Notes in Computer Science, Springer, 2025, pp. 422–440. DOI: [10.1007/978-3-031-72624-8_24](https://doi.org/10.1007/978-3-031-72624-8_24) · arXiv: [2311.17874](https://arxiv.org/abs/2311.17874)
 
 <a id="ref49"></a>[49] A. Kostrzewa, A. Płatek-Żak, P. Banat, and Ł. Wilk, "Open-source vs. commercial photogrammetry: Comparing accuracy and efficiency of OpenDroneMap and Agisoft Metashape," *Int. Arch. Photogramm. Remote Sens. Spatial Inf. Sci.*, vol. XLVIII-1/W4-2025, pp. 65–72, 2025. DOI: [10.5194/isprs-archives-XLVIII-1-W4-2025-65-2025](https://doi.org/10.5194/isprs-archives-XLVIII-1-W4-2025-65-2025)
+
+<a id="ref50"></a>[50] H. Liu, Y. Zou, L. Yang, H. Chen, L. Xia, and L. Li, "Closer nap-of-the-object photogrammetry with geographic neural radiance fields," *Drones*, vol. 10, no. 7, Art. 524, 2026. DOI: [10.3390/drones10070524](https://doi.org/10.3390/drones10070524)
+
+### Method and evaluation references (added 2026-11-02 for the stage rationale, methodology.md §2.1)
+
+Venue and DOI of [51]–[53], [55]–[57] checked on the web 2026-11-02. **[54], [58]–[61] still need the Crossref check** (§8 of [publication-plan.md](../publication-plan.md)) before they go into the paper.
+
+<a id="ref51"></a>[51] L. Yang, B. Kang, Z. Huang, Z. Zhao, X. Xu, J. Feng, and H. Zhao, "Depth Anything V2," in *Advances in Neural Information Processing Systems (NeurIPS)*, 2024. DOI: [10.52202/079017-0688](https://doi.org/10.52202/079017-0688) · arXiv: [2406.09414](https://arxiv.org/abs/2406.09414)
+
+<a id="ref52"></a>[52] R. Ranftl, K. Lasinger, D. Hafner, K. Schindler, and V. Koltun, "Towards robust monocular depth estimation: Mixing datasets for zero-shot cross-dataset transfer," *IEEE Trans. Pattern Anal. Mach. Intell.*, vol. 44, no. 3, pp. 1623–1637, 2022. DOI: [10.1109/TPAMI.2020.3019967](https://doi.org/10.1109/TPAMI.2020.3019967)
+
+<a id="ref53"></a>[53] P. Moreels and P. Perona, "Evaluation of features detectors and descriptors based on 3D objects," *Int. J. Comput. Vis.*, vol. 73, no. 3, pp. 263–284, 2007. DOI: [10.1007/s11263-006-9967-1](https://doi.org/10.1007/s11263-006-9967-1)
+
+<a id="ref54"></a>[54] W. Hartmann, M. Havlena, and K. Schindler, "Predicting matchability," in *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2014. [Online]. Available: [CVF open access](https://openaccess.thecvf.com/content_cvpr_2014/papers/Hartmann_Predicting_Matchability_2014_CVPR_paper.pdf) *(DOI to check)*
+
+<a id="ref55"></a>[55] A. Kadian, J. Truong, A. Gokaslan, A. Clegg, E. Wijmans, S. Lee, M. Savva, S. Chernova, and D. Batra, "Sim2Real predictivity: Does evaluation in simulation predict real-world performance?," *IEEE Robot. Autom. Lett.*, vol. 5, no. 4, 2020. DOI: [10.1109/LRA.2020.3013848](https://doi.org/10.1109/LRA.2020.3013848) · arXiv: [1912.06321](https://arxiv.org/abs/1912.06321)
+
+<a id="ref56"></a>[56] A. Knapitsch, J. Park, Q.-Y. Zhou, and V. Koltun, "Tanks and Temples: Benchmarking large-scale scene reconstruction," *ACM Trans. Graph.*, vol. 36, no. 4, 2017. DOI: [10.1145/3072959.3073599](https://doi.org/10.1145/3072959.3073599)
+
+<a id="ref57"></a>[57] J. Demšar, "Statistical comparisons of classifiers over multiple data sets," *J. Mach. Learn. Res.*, vol. 7, pp. 1–30, 2006. *No DOI (JMLR).* [Online]. Available: [jmlr.org/papers/v7/demsar06a.html](https://www.jmlr.org/papers/v7/demsar06a.html)
+
+<a id="ref58"></a>[58] B. Curless and M. Levoy, "A volumetric method for building complex models from range images," in *Proc. SIGGRAPH*, 1996, pp. 303–312. DOI: [10.1145/237170.237269](https://doi.org/10.1145/237170.237269) *(to check)*
+
+<a id="ref59"></a>[59] J. L. Schönberger, E. Zheng, J.-M. Frahm, and M. Pollefeys, "Pixelwise view selection for unstructured multi-view stereo," in *Computer Vision – ECCV 2016*, LNCS, Springer, 2016. DOI: [10.1007/978-3-319-46487-9_31](https://doi.org/10.1007/978-3-319-46487-9_31) *(to check)*
+
+<a id="ref60"></a>[60] S. Umeyama, "Least-squares estimation of transformation parameters between two point patterns," *IEEE Trans. Pattern Anal. Mach. Intell.*, vol. 13, no. 4, pp. 376–380, 1991. DOI: [10.1109/34.88573](https://doi.org/10.1109/34.88573) *(to check)*
+
+<a id="ref61"></a>[61] S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979. *No DOI (JSTOR).* *(to check)*
+
+<a id="ref62"></a>[62] M. Tatarchenko, S. R. Richter, R. Ranftl, Z. Li, V. Koltun, and T. Brox, "What do single-view 3D reconstruction networks learn?," in *Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2019. [Online]. Available: [CVF open access](https://openaccess.thecvf.com/content_CVPR_2019/html/Tatarchenko_What_Do_Single-View_3D_Reconstruction_Networks_Learn_CVPR_2019_paper.html) · DOI: [10.1109/CVPR.2019.00352](https://doi.org/10.1109/CVPR.2019.00352) · arXiv: [1905.03678](https://arxiv.org/abs/1905.03678). Used for: F-score with d as a fraction of the reconstructed volume's side length; "suggest evaluating the F-score at distance thresholds of 1% and below".
+
+<a id="ref63"></a>[63] W. R. Scott, G. Roth, and J.-F. Rivest, "View planning for automated three-dimensional object reconstruction and inspection," *ACM Comput. Surv.*, vol. 35, no. 1, pp. 64–96, 2003. DOI: [10.1145/641865.641868](https://doi.org/10.1145/641865.641868). Used for: view-plan quality and efficiency measured against a reference plan; its criticism of one reviewed work's termination criteria, which "do not relate to objective performance requirements".
+
+<a id="ref64"></a>[64] T. Schöps, J. L. Schönberger, S. Galliani, T. Sattler, K. Schindler, M. Pollefeys, and A. Geiger, "A multi-view stereo benchmark with high-resolution images and multi-camera videos," in *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2017. [Online]. Available: DOI: [10.1109/CVPR.2017.272](https://doi.org/10.1109/CVPR.2017.272) · [CVF open access](https://openaccess.thecvf.com/content_cvpr_2017/papers/Schops_A_Multi-View_Stereo_CVPR_2017_paper.pdf). Used for: accuracy, completeness and their F-score at a fixed distance tolerance as the ranking metric.
+
+<a id="ref65"></a>[65] R. Agarwal, M. Schwarzer, P. S. Castro, A. Courville, and M. G. Bellemare, "Deep reinforcement learning at the edge of the statistical precipice," in *Advances in Neural Information Processing Systems (NeurIPS)*, 2021. arXiv: [2108.13264](https://arxiv.org/abs/2108.13264) (NeurIPS 2021 Outstanding Paper Award, per the arXiv page; no DOI). Used for: stratified bootstrap confidence intervals over few runs, sample-efficiency curves.
+
+
+### Added 2026-12-02 (literature update; *(to check)* = seen as abstract or snippet only, verify before citing)
+
+<a id="ref66"></a>[66] AREA3D: active reconstruction with a feed-forward 3D model (VGGT) and a VLM semantic field, *CVPR 2026*. arXiv: [2512.05131](https://arxiv.org/abs/2512.05131). Code: [TianlingXu/AREA3D](https://github.com/TianlingXu/AREA3D) (uses VGGT-Omega / InternVL2.5, not the paper's models). *(author list to check)*
+
+<a id="ref67"></a>[67] Grech et al., "Iterative Hybrid Discrete-Continuous Viewpoint Planning for UAV Photogrammetry," EUVIP 2026 (per arXiv comment). arXiv: [2608.05718](https://arxiv.org/abs/2608.05718). *(to check: full text, COLMAP use)*
+
+<a id="ref68"></a>[68] Wang et al., a next-best-view problem for structure from motion solved with reinforcement learning, *Expert Systems with Applications*, vol. 271, 126674, 2025. DOI: [10.1016/j.eswa.2025.126674](https://doi.org/10.1016/j.eswa.2025.126674). *(to check: title, reward, SfM software)*
+
+<a id="ref69"></a>[69] M. Mauro et al., view importance for next-best-view and image selection from sparse SfM, *BMVC 2014*. DOI: [10.5244/C.28.69](https://doi.org/10.5244/C.28.69). *(to check)*
+
+<a id="ref70"></a>[70] K. Schmid et al., view planning for multi-view stereo 3D reconstruction with an autonomous multicopter, *J. Intell. Robot. Syst.*, 2012. DOI: [10.1007/s10846-011-9576-2](https://doi.org/10.1007/s10846-011-9576-2). *(to check)*
+
+<a id="ref71"></a>[71] Youn, Kwon, Kim, Oh, PerturbGS, arXiv preprint, 2026-11-29. arXiv: [2611.39362](https://arxiv.org/abs/2611.39362). Used for: §8.3, COLMAP registers 3 of 12 views (quote verified).
+
+<a id="ref72"></a>[72] Im and Choi, DEAL (pair-budget selection for SfM), arXiv preprint, 2026-11. arXiv: [2611.07498](https://arxiv.org/abs/2611.07498). *(to check)*
+
+<a id="ref73"></a>[73] Ziliotto, Serafini, Ballan, Campari, Co-VGGT (pairwise co-visibility from RGB), arXiv preprint, 2026-07. arXiv: [2607.09503](https://arxiv.org/abs/2607.09503).
+
+<a id="ref74"></a>[74] Dou, Yu, Wang, Zhan, "Learning-based Monocular Depth Estimation for Photogrammetric 3D Reconstruction," *ISPRS Arch.*, vol. XLIX-B2-2026, pp. 1345–1354, 2026. *(to check: DOI, models, metrics)*
+
+<a id="ref75"></a>[75] Ming et al., VFM-Recon, arXiv: [2603.12657](https://arxiv.org/abs/2603.12657) (v2 2026-10-24; accepted to RA-L per arXiv comment). *(to check: whether alignment is online)*
+
+<a id="ref76"></a>[76] BENBV-Net, "Boundary Exploration of Next Best View Policy in 3D Robotic Scanning," arXiv: [2412.10444](https://arxiv.org/abs/2412.10444), 2024. *(to check)*
+
+<a id="ref77"></a>[77] Monocular and stereo depth on Jetson AGX Orin (TensorRT FP16, Middlebury 2014), arXiv preprint, 2026-10. arXiv: [2610.27199](https://arxiv.org/abs/2610.27199). Author from a stereo-camera company (conflict of interest). *(author list to check)*
+
+<a id="ref78"></a>[78] Jin, Bu, Frosi, Guo, Ren, Matteucci, AGE-Capture, arXiv preprint, 2026-11-19. arXiv: [2611.26048](https://arxiv.org/abs/2611.26048). Read up to its appendix.
+
+<a id="ref79"></a>[79] Wang, Alsadik, Nex, UAV view planning evaluated with Metashape against a traditional flight plan, *ISPRS Ann.*, vol. X-2-W2-2025, p. 207, 2025. [Online](https://isprs-annals.copernicus.org/articles/X-2-W2-2025/207/2025/). *(to check: title)*
+
+<a id="ref80"></a>[80] Wang, Bhalgat, Li, Prisacariu, Active View Selector, arXiv preprint, 2025. arXiv: [2506.19844](https://arxiv.org/abs/2506.19844).
+
+<a id="ref81"></a>[81] J. Kůdela, "A Review of Joint UAV Trajectory and Camera Orientation Optimization," *Information*, vol. 17, no. 9, 911, 2026. DOI: [10.3390/info17090911](https://doi.org/10.3390/info17090911).
+
+<a id="ref82"></a>[82] Verma et al., "Measuring Asset and Scene Reconstruction Effects in Real-to-Sim Robot Evaluation," arXiv preprint, 2026. arXiv: [2610.00731](https://arxiv.org/abs/2610.00731).
+
+<a id="ref83"></a>[83] TRACE (trajectory-level active reconstruction), arXiv preprint, 2026-08. arXiv: [2608.02304](https://arxiv.org/abs/2608.02304). *(to check)*
+
+<a id="ref84"></a>[84] Indoor UAV frontier exploration with implicit reconstruction, *ICRA 2024*. arXiv: [2404.10218](https://arxiv.org/abs/2404.10218). *(to check: title, authors)*

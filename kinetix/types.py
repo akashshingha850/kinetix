@@ -80,7 +80,7 @@ class Box:
 @dataclass(frozen=True)
 class Scene:
     name: str
-    roi: Box                       # kind "room": the room's inner box (walls, floor, ceiling are the surface, ADR-K11)
+    roi: Box                       # kind "room": the room's inner box (walls, floor, ceiling are the surface, decision D11)
     workspace: Box
     no_fly: tuple[Box, ...]
     standoff: tuple[float, float]  # camera distance to the ROI surface, m

@@ -1,5 +1,5 @@
 """Feasibility (acquisition/architecture.md §8): inside the workspace, at an allowed altitude, outside the no-fly boxes, inside the
-ROI standoff shell (object scenes only; in a room scene the camera is inside the ROI, ADR-K11), and the straight segment from
+ROI standoff shell (object scenes only; in a room scene the camera is inside the ROI, decision D11), and the straight segment from
 the current camera position clears every box. v1 has no path planner: a blocked segment drops the candidate."""
 from __future__ import annotations
 

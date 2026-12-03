@@ -391,6 +391,11 @@ class MavrosRig:
             p, q = self.body
         return camera_from_body(p, q, self.t_base_cam, self.mount_pitch)
 
+    def move_to(self, target: Pose) -> None:
+        """Transit: reach the camera pose (position and yaw tolerances, no settle time), no image."""
+        yaw = camera_yaw(target)
+        self._goto_body(body_from_camera(target.p, yaw, self.t_base_cam), yaw, self.rc["move_timeout_s"], settle_s=0.0)
+
     def capture_at(self, target: Pose, idx: int, pool_id: str | None = None) -> Frame:
         yaw = camera_yaw(target)
         with self.lock:
@@ -467,7 +472,7 @@ class MavrosRig:
         return np.frombuffer(bytes(m.data), dtype=np.float32).reshape(m.height, m.width).copy()
 
     def _safe_return_z(self, p) -> float:
-        """Height to fly home at. Object scenes: above the ROI keep-out. Room scenes (ADR-K11): the current height, raised over
+        """Height to fly home at. Object scenes: above the ROI keep-out. Room scenes (decision D11): the current height, raised over
         any no-fly box the straight line home crosses (never above the scene's altitude limit)."""
         if self.scene.kind != "room":
             return max(p[2], self.scene.roi.hi[2] + float(self.cfg["planner"]["roi_clearance_m"]) + 0.3)

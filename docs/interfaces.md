@@ -1,7 +1,7 @@
 # Interfaces
 
 The contracts code is written against. Change this file first, then the code, then the tests that
-pin it ([testing.md](testing.md)). Architecture context: [architecture.md](architecture.md).
+pin it ([Testing](development.md#testing)). Architecture context: [architecture.md](architecture.md).
 
 ## 1. Conventions (one place, used everywhere)
 
@@ -74,8 +74,9 @@ class Rig(Protocol):
     def start(self) -> None: ...
     def pose(self) -> Pose: ...
     def capture_at(self, target: Pose) -> Frame: ...      # move, settle, grab; raises RigError
+    def move_to(self, target: Pose) -> None: ...          # move and reach it, no image (transit legs around the object); raises RigError
     def fly_path(self, path: list[Pose], step_m: float, step_yaw: float,
-                 on_frame: Callable[[Frame], None]) -> None: ...  # rooms (ADR-K12): fly camera poses without stopping, keyframe
+                 on_frame: Callable[[Frame], None]) -> None: ...  # rooms (D12): fly camera poses without stopping, keyframe
                                    # every step_m / step_yaw of camera motion; raises RigError (no_image, timeout, aborted)
     map_shift: np.ndarray          # optional (mavros): measured minus nominal world_to_map; the loop moves the scene by it
     def finish(self) -> None: ...
@@ -122,7 +123,7 @@ session and continues. `aborted` (RC loss, operator) ends the session cleanly.
 
 ## 4. ROS 2 interface (T2/T3: `acquisition/rig/mavros.py`)
 
-> Proposed replacement for §4 and §5: [acquisition/ros-pipeline.md](acquisition/ros-pipeline.md) (ADR-K09). Until it is accepted, this section is the contract.
+> Proposed replacement for §4 and §5: [acquisition/ros-pipeline.md](acquisition/ros-pipeline.md) ([D09](decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed)). Until it is accepted, this section is the contract.
 
 A strict subset of the bisg vehicle interface contract (`bisg_isaac/docs/interface-contract.md`),
 for drone `n` (default 1), namespace `/drone_<n>`:
@@ -141,7 +142,7 @@ for drone `n` (default 1), namespace `/drone_<n>`:
 | pub | `mavros/setpoint_position/local` | `geometry_msgs/PoseStamped` | 20 Hz while OFFBOARD |
 | srv | `mavros/cmd/arming`, `mavros/set_mode` | | arm, OFFBOARD |
 
-**Flight recording** (`rig.bag.enabled`, ADR-K11): `MavrosRig.start()` launches `ros2 bag record -s mcap` into
+**Flight recording** (`rig.bag.enabled`, [D11](decisions.md#d11--room-scenes-the-whole-room-is-the-reconstruction-target-2026-10-17-accepted)): `MavrosRig.start()` launches `ros2 bag record -s mcap` into
 `<run>/rosbag/` and stops it in `finish()`. It records `rig.bag.topics` (relative to the namespace unless absolute):
 `zed/zed_node/left/color/rect/image/compressed` (JPEG, continuous), the left `camera_info`, `mavros/local_position/pose`,
 `mavros/state`, `mavros/setpoint_position/local`, `state/pose` (sim GT), `/tf`, `/tf_static`, `/clock`. The recorder is a
@@ -150,7 +151,7 @@ separate process for later replay; nothing it records is a planner input, so it 
 **Moves** (`rig.cruise_mps`): the streamed setpoint advances along the straight segment to the target at most this fast (a
 carrot), so a long room hop is flown at VIO-safe speed instead of PX4's cruise speed.
 
-**Topic whitelist per sensing mode** (ADR-K07, checked by a unit test): the rig subscribes to the
+**Topic whitelist per sensing mode** ([D07](decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted), checked by a unit test): the rig subscribes to the
 rows marked "every mode", plus the stereo rows only when `sensing.recon_input` / `sensing.plan_depth`
 asks for them. So in `mono` the right image and depth are not subscribed at all. Never subscribed in any
 mode: `point_cloud/*`, `disparity/*`, `mapping/*`, `zed_node/odom`. The `zed_mapping` baseline is a
@@ -167,21 +168,26 @@ matching MAVROS for state. `use_sim_time:=true` in sim.
 
 The bisg contract names `bisg_vehicle/offboard_controller` as the setpoint producer, but that package
 is not built yet. Until it is, `MavrosRig` streams setpoints itself. Only one setpoint producer may
-run per drone. When bisg ships a `vehicle/cmd` goto, `MavrosRig` switches to it (decisions.md ADR-K01).
+run per drone. When bisg ships a `vehicle/cmd` goto, `MavrosRig` switches to it ([decisions.md](decisions.md) [D01](decisions.md#d01--reuse-bisg_isaac-as-the-platform-through-its-interface-contract-only-2026-10-08-accepted)).
 
 ## 5. T1 render server (`sim/render_server.py` ↔ `acquisition/rig/isaac_render.py`)
+
+Built 2026-10-31 (batch + serve, no `--zed-depth` yet): `scripts/render_server.sh serve|batch <scene>` runs it in bisg's
+`sim-headless` service (stop the flight sim first); `kinetix run --rig isaac` is the serve client. Settle = 10 rendered frames per
+view (60 for a session's first: textures stream in, and at 4 the denoiser left the first frame grainy and dark). The lighting is
+the scene's bisg locator, the map frame its `sim.world_to_map` (exact: no EKF2). ~0.15-0.3 s per view.
 
 Runs inside `bisg/sim:6.0.0` with a Kinetix scene USD. No drone, no PX4: a free camera with the
 ZED Mini intrinsics from `pool.yaml` / config.
 
 - **batch mode** (`--views views.jsonl --out <pool_dir>`): renders left RGB, **right RGB** (left pose ∘
-  `[baseline, 0, 0]` in the optical frame) and GT depth (+ optional instance mask) for every pose, then writes a pool ([data-format.md](data-format.md) §2). This is
-  the first deliverable (K1).
-  With `--zed-depth` (ADR-K10) the camera is bisg's kinematic ZED_M twin streamed to the real `zed_wrapper`, as in bisg's
+  `[baseline, 0, 0]` in the optical frame) and GT depth (+ optional instance mask) for every pose, then writes a pool ([data-format.md §2](data-format.md#2-view-pool--poolsscenepool)). This is
+  the first deliverable (Phase 1).
+  With `--zed-depth` ([D10](decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed)) the camera is bisg's kinematic ZED_M twin streamed to the real `zed_wrapper`, as in bisg's
   `sim/tools/zed_pool_probe.py`. Per view it also stores the SDK `depth/depth_registered` + `confidence/confidence_map`, taking the
   first pair stamped ≥ **0.6 s** after the teleport (measured worst settle 0.54 s, 2 stale frames). It reads every Isaac annotator only after
   ≥ 3 rendered frames, because the ground truth itself lagged at frame 2. One wrapper per sim run (bisg B18), so a pool is one session.
-- **serve mode** (K4): request/response over ROS 2 under `/kinetix/render/`:
+- **serve mode** (Phase 4): request/response over ROS 2 under `/kinetix/render/`:
   - `goal` `geometry_msgs/PoseStamped` (frame `map`, `T_map_cam`, header.stamp = request id)
   - `image` `sensor_msgs/Image`, `camera_info`, `depth` (`32FC1`, m): reply stamped with the request id
   - Renders `settle_frames` (default 3) after the teleport before replying, so RTX accumulation and
@@ -190,12 +196,18 @@ ZED Mini intrinsics from `pool.yaml` / config.
 ## 6. CLI (`kinetix`, via `uv run kinetix ...`)
 
 ```
-kinetix check                                    # = scripts/check_env.py
-kinetix pool make  --scene S --layout rings:4x60|tammes:128 [--test-split 0.1]   # views.jsonl → T1 batch render
-kinetix run   --scene S --method M --sensing mono|stereo_plan|... --rig pool|isaac|mavros --seed K [key=value ...]  → data/<id>/
-kinetix depth-study --scene S --sources stereo_learned,mono,gt [--zed]  → docs/paper/research/depth-study.md data
-kinetix eval  data/<id> [--densify gsplat|colmap_mvs]                  → results/<id>/<method>/metrics.json
-kinetix bench --matrix config/bench/<name>.yaml [--jobs N]             → bench/<name>/report.md
+kinetix pool make  --scene S [--out DIR] [--views-only] [key=value ...]   # ring-stack views.jsonl → T1 batch render (built)
+kinetix run   --scene S --method M --rig dry|pool|isaac|mavros [--pool DIR] --seed K [--strict] [key=value ...]  → data/<id>/ (built)
+              [--config extra.yaml ...] [--explore] [--out DIR]      # extra config layers (repeatable); room: explore first; data root
+kinetix check data/<id> [data/<id> ...]                                 → ok/FAIL per run, exit 1 on a problem (built, kinetix/checks.py)
+kinetix sfm   data/<id> [--pose-source sfm|prior] [--pairing ...]      → data/<id>/sfm/ (built)
+kinetix eval  data/<id> [--scene S]                                    → data/<id>/sfm/eval.json (built, sparse points)
+kinetix bench --matrix config/bench/<name>.yaml [--jobs N] [--out DIR]  → $KINETIX_DATA/bench/<name>/report.md (built)
+kinetix bench --report DIR [DIR ...] [--out DIR]                       → report.md over several benches (tier comparison)
+kinetix run   ... --sensing mono|stereo_plan|...                       (planned, Phase 3)
+kinetix depth-study --scene S --sources stereo_learned,mono,gt [--zed]  (planned)
+kinetix eval  data/<id> --densify gsplat|colmap_mvs                    → data/<id>/<method>/metrics.json (planned)
 ```
 
-Exit code 0 = success; non-zero on any failed step, so the CLI is scriptable from tests and bench.
+Exit code 0 = success; non-zero on any failed step, so the CLI is scriptable from tests and bench. The environment check is
+`uv run python scripts/check_env.py` (not a `kinetix` subcommand).

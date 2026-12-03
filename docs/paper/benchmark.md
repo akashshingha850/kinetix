@@ -4,19 +4,19 @@ What is compared, how it is measured, and which result backs each paper contribu
 ([paper/publication-plan.md](publication-plan.md)). The image saving is a *reported result*, measured against
 the strongest baseline. It is not the headline claim, because ~53–72 % savings are already published
 ([paper/research/reports/kinetix-novelty-search.md](research/reports/kinetix-novelty-search.md)). The harness is
-`kinetix bench` ([interfaces.md](../interfaces.md) §6), and the outputs are in [data-format.md](../data-format.md) §4.
+`kinetix bench` ([interfaces.md §6](../interfaces.md#6-cli-kinetix-via-uv-run-kinetix-)), and the outputs are in [data-format.md §4](../data-format.md#4-benchmark--benchmatrix).
 
 ## 1. Experimental axes
 
 | Axis | Values |
 |---|---|
-| Scenes | K2: 3 sim objects. Paper: 8–10 sim objects spanning texture (rich/poor), geometry (convex/concave/thin parts), size (0.3–2 m), material (matte/glossy), **at least 3 drawn from Objaverse++ / GSO / OmniObject3D** so the set overlaps community pools (ObjView-Bench), plus 3 real objects (K6). Asset licences are checked before the set is fixed |
+| Scenes | Phase 2: 3 sim objects. Paper: 8–10 sim objects spanning texture (rich/poor), geometry (convex/concave/thin parts), size (0.3–2 m), material (matte/glossy), **at least 3 drawn from Objaverse++ / GSO / OmniObject3D** so the set overlaps community pools (ObjView-Bench), plus 3 real objects (Phase 6). Asset licences are checked before the set is fixed |
 | Pools | `rings:4x60` (main) and **`tammes:128`** (ObjView-Bench-compatible 128-view sphere with drone reachability masks: nothing below the floor or inside walls), each with a held-out test split |
-| Methods | **fixed patterns:** `orbit_1ring`, `orbit_3ring` (dense multi-ring at matched GSD, the one that counts), `grid_hemisphere` (CPP-style) · **simple adaptive:** `random`, `fvs` (farthest-view sampling, strong per NeRF Director) · **classical NBV:** `volumetric_ig` (unobserved/rear-side voxel entropy on the same TSDF, Isler/Delmerico family) · **radiance-field:** `fisherrf` (RGB-only, offline over the pool) · **learned:** `ma_scvp` (public code, pool-native; `gennbv` as an alternative) · `explore_exploit` (orbit seed, then weak-region coverage; if K3 time allows) · `coverage_oracle` (upper bound, uses GT) · `kinetix_combo` + ablations. Hestia / VIN-NBV / ActMVS only if their code runs |
-| Sensing (ADR-K07) | `mono` (Kinetix), `mono_noprior`, `stereo_plan`, `stereo_full`, `oracle_depth`. Baselines run with `left` and `stereo_rig` reconstruction input, so a stereo baseline exists for every stereo Kinetix row. `zed_mapping` (ZED SDK spatial-mapping mesh on an orbit) on T2/T3 only |
+| Methods | **fixed patterns:** `orbit_1ring` (= `orbit`), `orbit_3ring` (dense multi-ring at matched GSD, the one that counts; = `orbit_rings`, every ring of the ring stack in golden-angle order), `grid_hemisphere` (CPP-style) · **simple adaptive:** `random`, `fvs` (farthest-view sampling, strong per NeRF Director) · **classical NBV:** `volumetric_ig` (unobserved/rear-side voxel entropy on the same TSDF, Isler/Delmerico family) · **radiance-field:** `fisherrf` (RGB-only, offline over the pool) · **learned:** `ma_scvp` (public code, pool-native; `gennbv` as an alternative) · `explore_exploit` (orbit seed, then weak-region coverage; first version = method `surface_normal`, 2026-10-31) · `coverage_oracle` (upper bound, uses GT) · `kinetix_combo` + ablations. Hestia / VIN-NBV / ActMVS only if their code runs |
+| Sensing ([D07](../decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted)) | `mono` (Kinetix), `mono_noprior`, `stereo_plan`, `stereo_full`, `oracle_depth`. Baselines run with `left` and `stereo_rig` reconstruction input, so a stereo baseline exists for every stereo Kinetix row. `zed_mapping` (ZED SDK spatial-mapping mesh on an orbit) on T2/T3 only |
 | Budgets | images N ∈ {5, 10, 20, 30, 40, 80} (includes ObjView-Bench's K=5/30) and `stop: gain_plateau` (free mode) |
 | Tier | T0 for the full matrix. A T1 and T2 subset for transfer. T3 for real |
-| Seeds | 3 (K2–K3), 5 (paper). The seed controls the seed-view phase, random tie-breaks and pose noise |
+| Seeds | 3 (Phases 2–3), 5 (paper). The seed controls the seed-view phase, random tie-breaks and pose noise |
 
 Fixed-sequence baselines take the first N poses of an evenly spread sequence (a golden-angle
 ordering on the rings), so every prefix is a fair N-image baseline.
@@ -26,7 +26,8 @@ ordering on the rings), so every prefix is a fair N-image baseline.
 - **Dense reference** per scene: every candidate view of the pool (~200+), reconstructed with the same
   offline pipeline. Its F-score@1 % is `F_ref`.
 - **Headline metric: images-to-quality** `N@q` (contribution C3) = the smallest N at which a method reaches `q · F_ref`,
-  interpolated on the budget curve, reported for **q ∈ {0.9, 0.95}**. Image reduction = `1 − N@q(kinetix) / N@q(baseline)`,
+  per (scene, seed), interpolated on the budget curve. The definition, q (0.9 headline, 0.95 secondary; proposed, pending the reconstruction area),
+  `F_ref` and the statistics live in [methodology.md §6](../methodology.md#6-statistics); the values in `config/bench/evaluation.yaml`. Image reduction = `1 − N@q(kinetix) / N@q(baseline)`,
   reported against the **best fixed pattern and the best adaptive baseline**, never the weakest.
 - **N@q sensitivity**: `F_ref` depends on the pool's density, so N@q is also reported against a 120-, 240- and
   360-view dense reference.
@@ -62,9 +63,15 @@ Thresholds are relative to the ROI diagonal `D`, so objects of different sizes a
 | cost | images, travel distance (m), flight time (T2/T3, s), planning time per step (s) |
 
 Sanity guards are run by `evaluate.py` on every evaluation: if alignment residual > 5 % of D, or
-registered fraction < 50 %, the run is marked `eval_valid: false` and kept out of means (reported as failure count).
+registered fraction < 50 %, the run is marked `eval_valid: false`. It counts as F = 0 in means and N@q (a failed reconstruction
+has reached no quality; dropping it would favour methods that fail often) and is reported as a failure count. Changed 2026-11-01
+from "kept out of means".
 
-## 4. Ablations (K3+)
+Status 2026-11-01 (`kinetix bench`, `config/bench/baselines.yaml`): scenes `office_buddha`, `office_monster`, `office_chair`; pools =
+the 192-view ring stack, not yet `rings:4x60` / `tammes:128`; reference = `orbit_rings` over the whole pool, sensitivity at 50/75/100 %
+of it instead of 120/240/360 views; evaluation on **sparse** SfM points (no densify yet), which caps recall; seeds 3.
+
+## 4. Ablations (Phase 3+)
 
 | Ablation | Values |
 |---|---|
@@ -76,7 +83,7 @@ registered fraction < 50 %, the run is marked `eval_valid: false` and kept out o
 | mono depth model | DA-V2 small · base · large (scale-fit) |
 | **depth anchoring (C1, decisive)** | `mono` (DA-V2 anchored to SfM) · `mono_metric_noanchor` (Metric3D v2 / Depth Pro used directly, FrontierNet-style) · `mono_stereo_anchor` (DA-V2 scale-fit to ZED depth, Next Best Sense-style) · `none`. If SfM anchoring does not beat both alternatives, C1 is engineering, not a contribution |
 | next-gen depth (optional) | Depth Anything 3 or VGGT multi-view depth with drone-pose scale |
-| stereo depth source (T0) | ZED SDK via the twin (pool `zed/`, default, ADR-K10) · FoundationStereo · SGBM · GT + fitted ZED noise `σ(z)` (RQ5, Q6) |
+| stereo depth source (T0) | ZED SDK via the twin (pool `zed/`, default, [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed)) · FoundationStereo · SGBM · GT + fitted ZED noise `σ(z)` (RQ5, Q6) |
 | pose noise (T0) | 0 · 2 cm/1° · 5 cm/2° (emulates EKF2 error) |
 
 ## 5. Reporting rules

@@ -2,7 +2,7 @@
 
 Date: 2026-10-08. Question: the drone carries a **ZED Mini (stereo)**, but Kinetix was planned as
 **monocular**. Does that conflict? Can we evaluate both? This study answers both questions and sets the
-scope. The resulting plan changes are in [../decisions.md](../../decisions.md) ADR-K07 and the docs it lists.
+scope. The resulting plan changes are in [../decisions.md](../../decisions.md) [D07](../../decisions.md#d07--sensing-mode-is-an-experiment-axis-monocular-method-stereo-comparison-2026-10-08-accepted) and the docs it lists.
 
 ## 1. Facts
 
@@ -38,7 +38,7 @@ ordinary rectified RGB camera, and using only it is a valid monocular experiment
    explicitly: the sensing mode only concerns *planning and reconstruction inputs*.
 
 Other effects: the ZED Mini uses rolling-shutter sensors, which is harmless with stop-and-shoot
-(ADR-K06) but matters for capture on the move (K5). bisg grabs at HD1080, so the pool camera model
+([D06](../../decisions.md#d06--stop-and-shoot-capture-in-v1-2026-10-08-accepted)) but matters for capture on the move (Phase 5). bisg grabs at HD1080, so the pool camera model
 must match whatever resolution Kinetix captures (it reads `camera_info`, never hard-codes `K`).
 
 ## 3. Literature update (affects the novelty claim)
@@ -49,7 +49,7 @@ must match whatever resolution Kinetix captures (it reads `camera_info`, never h
 | **FlyCo** (Feng et al.; arXiv 2601.07558, Jan 2026) | foundation-model-guided drone scanning of open-world structures (perception → shape prediction → planning) | outdoor structure scale; sensors not confirmed in the abstract. Cite as a recent active-scanning system |
 | ActiveGS (2025), FisherRF (ECCV 2024) | active view selection with Gaussian splatting / Fisher information, depth-sensor based | RGB-D upper references for the scorer design |
 | **FoundationStereo** (Wen et al., CVPR 2025) | zero-shot learned stereo, strong sim-to-real | the offline stereo depth source for T0 pools (the ZED SDK cannot run on pool images) |
-| **VGGT** (Wang et al., CVPR 2025) | feed-forward cameras + depth + points from 1…hundreds of views in < 1 s | optional monocular depth source / fast online recon (K5 candidate) |
+| **VGGT** (Wang et al., CVPR 2025) | feed-forward cameras + depth + points from 1…hundreds of views in < 1 s | optional monocular depth source / fast online recon (Phase 5 candidate) |
 | Depth Pro, UniDepth v2, Metric3D v2, MoGe-2 | monocular **metric** depth | alternatives to scale-fitted Depth Anything V2 for the mono depth source (ablation) |
 
 Action: `related_work.md` gets ActMVS and FlyCo, and its "monocular-only … has no direct prior" gap is
@@ -88,11 +88,11 @@ planning value, and `stereo_plan` vs `stereo_full` measures reconstruction value
 | RQ2 (H1) | Does stereo depth improve final accuracy beyond multi-view SfM/MVS at equal images? | `stereo_plan` vs `stereo_full` at equal N |
 | RQ3 | How much of the stereo advantage does a mono depth prior recover? | gap closure `(N_noprior − N_mono)/(N_noprior − N_stereo)` |
 | RQ4 | Where does each mode fail (texture-poor, glossy, thin parts, < 0.5 m standoff)? | per-scene-category breakdown, failure counts |
-| RQ5 | Is sim stereo depth representative? | depth study (§6) on the same views: ZED SDK vs FoundationStereo vs DA-V2 vs GT, sim and real |
+| RQ5 | Is sim stereo depth representative? | depth study ([§6](#6-depth-study-small-early-done-once-per-change-of-depth-model)) on the same views: ZED SDK vs FoundationStereo vs DA-V2 vs GT, sim and real |
 
 ## 6. Depth study (small, early, done once per change of depth model)
 
-On ~50 views of the K1 scenes (sim) and later ~50 real views with a reference scan:
+On ~50 views of the Phase 1 scenes (sim) and later ~50 real views with a reference scan:
 abs-rel, RMSE and % within 1 cm, binned by distance (0.3–3 m) and surface type, for ZED SDK `NEURAL`
 (T2: through the bisg stack), FoundationStereo and SGBM on the rendered pair, DA-V2 scale-fit, and one
 metric mono model. Output: `docs/paper/research/depth-study.md` + a noise model `σ(z)` per source. This makes
@@ -111,8 +111,8 @@ using ZED VIO/mapping inside Kinetix reconstruction (except the `zed_mapping` ba
 
 | Item | Cost / risk | Mitigation |
 |---|---|---|
-| Pools render the right image too | ~2× render time and disk per pool | render once (K1). The right camera is the left pose ∘ baseline (from `camera_info`) |
-| FoundationStereo install | repo + weights, research licence, GPU memory | install at K3 start. SGBM (OpenCV, already installed) is the fallback |
+| Pools render the right image too | ~2× render time and disk per pool | render once (Phase 1). The right camera is the left pose ∘ baseline (from `camera_info`) |
+| FoundationStereo install | repo + weights, research licence, GPU memory | install at Phase 3 start. SGBM (OpenCV, already installed) is the fallback |
 | Sim stereo ≠ real stereo | T0 stereo source is not the ZED SDK | depth study (RQ5) quantifies it. T2/T3 use the real SDK |
 | Mono may simply lose to stereo | weakens "mono is enough" | the paper still holds as a measured trade-off (cost/weight of a stereo camera vs images saved). RQ3 framing |
 | Novelty overlap (ActMVS) | reviewers | object-centric + real drone + pipeline compatibility + mono-vs-stereo study |

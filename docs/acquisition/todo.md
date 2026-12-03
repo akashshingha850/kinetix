@@ -1,194 +1,197 @@
-# Todo
+# Acquisition todo
 
-Current phase: **K1**, with a room-capture track run ahead of it (ADR-K11, ADR-K12). Phase definitions and exit tests:
-[roadmap.md](../roadmap.md). The evidence for each done item is in the ADR it names and in its run directory.
+**Goal.** Choose the fewest images that still give a good reconstruction, with a monocular drone, and show which part of that
+choice needs depth ([research-questions.md](../paper/research-questions.md)). Acquisition owns which images are taken:
+candidates, planning, rigs and flights. Reconstruction owns what is built from them.
 
-## Now — room photogrammetry (Warehouse, `kinetix/scenes/warehouse_room.yaml`)
-How to run it: `METHOD=tour scripts/room_scan.sh all` (sim up, fly, `kinetix sfm`), or [architecture.md](architecture.md) §5a.
-- [x] **Pose + depth per frame (2026-10-27)**: `rig.save_depth` (on for room scenes, `acquisition/config/room.yaml`) saves the ZED `depth_registered` of every
-  keyframe to `data/<run>/depth/<idx>.npy` (float32 m, NaN/inf = no return, matched to the image by stamp) and records it in
-  `frames.jsonl` (`depth`, `depth_source: zed`); recorded only, never a planner input (interfaces.md §4, data-format.md §3). Old `data/` purged
-  (26 runs, 38 GB). Tour `data/20261027-001233_warehouse_room_tour_mavros_s0`: 314 keyframes, 98 m, 313 with depth (frame 0 got none: fixed
-  after the flight, the first keyframe now waits for a depth message; not re-flown), 89 % valid depth pixels, median range 9.2 m;
-  SfM 314/314 registered, 21.9 k points, reproj 0.64 px, ATE 14.5 cm vs GT (median 8.4); EKF2 vs GT 0.45 m RMS (yaw mean 1.6 deg);
-  depth of neighbouring keyframes agrees to 2.4 % (3 apart) / 3.4 % (10 apart) under EKF2 poses, the same as under GT poses: relative poses are
-  good, the error is slow global drift. Depth-aided dense fusion / scale is the open next step (SfM does not use the depth yet).
-- [x] **Emptied Warehouse (2026-10-22)**: bisg now strips the room to floor + stripes, walls, columns, ceiling + roof beams (no racks,
-  cart, bins, fuse box, lamps, lattice trusses). Scene: `no_fly: []`, workspace out to the west wall margin (x size 15.6 -> 16.34).
-  Tour `data/20261022-123944_warehouse_room_tour_mavros_s0`: 26 viewpoints, 97 m, 368/368 registered, ATE 9.9 cm vs GT, 26.5 k points,
-  completeness proxy 0.35 (0.55 in the full room: the empty room has less texture to triangulate), EKF2 vs GT 0.38 m RMS.
-  The default `roi_coverage` (stop-and-shoot) crashed into a wall in the same room on bisg's then GEN_3 VIO (2-4 m drift over a long
-  flight; bisg sim ZED is GEN_1 since): use `METHOD=tour` for rooms, `scripts/room_scan.sh` still defaults to `roi_coverage`.
-- Reconstruction (SfM fixes, dense, GT mesh, depth-aided) moved to [reconstruction/todo.md](../reconstruction/todo.md) (2026-10-28,
-  [collaboration.md](../collaboration.md)); this file is acquisition (explore, planning, flight)
-- [ ] Tour: re-plan online from the keyframes' real coverage (dry 0.91 vs flown 0.79: the drone lags the carrot in turns)
-- [ ] Tour: try cruise 1.5 m/s and size it against motion blur on the real ZED (exposure × speed / GSD)
-- [x] Tour on an unknown room (2026-10-24, dry rig): `--explore` maps the ZED depth at the EKF2 pose, fits the room box + obstacles and tours that (ADR-K13, architecture §5b).
-  Warehouse (dry rig, no drift): 27 views / 124 m, walls within 0.04 m. **Flown twice on the sim (2026-10-24): not reliable.** EKF2 drifts 0.2-1 m in the
-  first 5 min, the fit came out 1.3-1.6 m off with 15-30 false obstacles, and the second run's tour crashed the drone (EKF2 diverged at minute 14).
-  Guards added (stall / divergence abort, 240 s exploration budget, no tour on an unfitted room). Pose fixed on the bisg side 2026-10-26 (Manhattan
-  compass + ZED velocity fusion, ADR-K13): EKF2 max 0.62-0.98 m vs 1.50-2.73 m, worst wall 0.66-1.04 m vs 2.41-4.11 m over two flights each; still no tour
-  (20-view budget, large-room limit below; walls ~1 m off from the sim ZED's far depth)
-- [x] Explore views are keyframes (2026-10-27): they go to `frames.jsonl` for `kinetix sfm` and count as coverage before the tour is planned, so the
-  tour flies the gaps (Warehouse dry: 16 viewpoints / 73 m / est. 83 s vs 24 / 101 m / 116 s). Not flown yet.
-  Benchmark arms: `explore.reuse_views=true` (default, optimized) vs `false` (traditional: explore maps, the tour scans from scratch;
-  dry 24 viewpoints / 90 m, optimized 17 / 80 m since the wall fix below). To do: fly both on the sim and compare total flight time, SfM registration, ATE, completeness
-  Run dirs are named `..._tour-explore-optimized_...` / `..._tour-explore-traditional_...`; the MRGCS Kinetix tab has the arm
-  selector next to *explore it first* (2026-10-27)
-- [x] Room fit: a wall mapped twice (2026-10-27). Flight `20261027-144459`: the east wall also appeared 1.4 m beyond itself (pose drift);
-  the fit took that copy, the room came out 0.65-1.7 m too big and the real walls became 2.6-2.8 m thick room-long obstacles (8 boxes).
-  Walls are now fitted from the voxels between floor and ceiling, on the densest slice within 2 m of the outermost: the same map refits
-  to walls within 0.06-0.16 m of truth and 4 boxes (two full-height posts near the walls, two roof beams/lamps at 8 m; not checked
-  against the USD). On `20261027-103147` (2.9 m drift, y- wall 5 % seen) the y- wall comes out 4 m inside the truth: a smaller room
-  is the safe side, the map is unusable either way. Not flown yet
-- [x] Explore flight `20261027-164441` (2026-10-27, fresh sim, optimized arm, via the GCS bridge): explore_incomplete, landed, no tour
-  (correct: the y+ face was a guess). The camera stayed within y -2..7 of the 30 m hall, the 8 m depth range reached y 15.1, so the end
-  walls (y -12, 17.8) were never seen; x walls within 0.2 m, y- 0.6 m; EKF drift estimate 0.05 m. 5 obstacles, none real (the USD has
-  nothing in the flight band but 0.2-0.3 m wall columns): a 1.4 x 6 m full-height slab 0.25-1.65 m in front of the east wall = the wall
-  drawn with a transient EKF pose error (frame 900009: yaw +5.5 deg, 0.56 m right after a 95 deg turn + move; 1446 of its points; the
-  same rays at the GT pose land on the wall), two crane-rail bracket beams (z 6.2-6.4 m, real, above the flight band), one floor blob.
-  EKF yaw vs GT per frame: 0.5 -> 2.6 deg over the take-off sweep, 4-5.5 deg spikes after big turns/moves (frames 9, 24-26), back
-  under 1 deg within ~10 s
-- [x] Explore speed and wall markers (2026-10-27, Warehouse, fresh sim each, optimized arm, one flight per setting):
-  | run | setting | explore pose err, worst yaw / xy | room fit, worst wall | false obstacles | outcome |
-  | `164441` | 1 m/s, 60 deg/s yaw steps, settle 0.2 s | 5.5 deg / 0.59 m | 4.29 m (y+ never seen) | 5 | no tour |
-  | `170418` | 0.5 m/s, 20 deg/s paced, settle 1 s | 6.1 deg / 0.30 m | 3.05 m (y+ never seen) | 0 | tour, coverage 0.94 |
-  | `171625` | slow + 52 wall markers (bisg sim.yaml) | 7.1 deg / 0.87 m | 0.59 m | 1 (+2 real corner pieces) | tour, coverage 0.946, 180 m |
-  Slow is the explore default now (explore.rig); every turn is paced at rig.yaw_rate_deg_s (mavros rig `_yaw_carrot`). The markers
-  did not make the pose better (yaw spikes 6-7 deg after turns, xy 0.5-0.9 m over the longer flight, ~0.5 % of distance as before);
-  the better fit came from exploration reaching both ends (y -5.4..9.6). One flight per setting: noisy. Tour keyframes show a steady
-  -3.5 deg 'yaw error' while turning at 50 deg/s: a pose vs GT stamp offset (~70 ms), not EKF error
-- [x] Wall markers removed again (no pose gain); bisg compass v4 (2026-10-27, bisg docs/vio-drift.md): the walls below a high camera
-  count, 1/z, sharpness 2.5, median of 5. Explore flight `20261027-182638`: heading vs GT 0.7 / 2.0 deg (median / max) vs 1.1 / 6.1,
-  walls within 0.27 m, 0 obstacles; still no tour: 'floor seen 8 %' (fitted 0.23 m low: the ZED reads 4-9 % long, from 4 m up the floor
-  smears) -> roomfit puts the floor on its densest slice within floor_margin_m (refit: 68 %), obstacles still start from the lowest
-  slice. With that the same map would still stop on y+ seen 9.2 % (< tour_min_wall 0.10): the camera reached y -4..6.9 of the 30 m hall
-- [x] Explore faster (2026-10-28, `explore.rig`): 1.0 m/s + 30 deg/s (was 0.5 + 20; settle 1 s kept), on bisg's magnetometer yaw +
-  range height. Flight `20261028-103323` (fresh sim) vs `100033` (old pace): explore 367 vs 520 s wall, worst wall 0.19 vs 0.41 m,
-  0 false obstacles both. Pose at the 28 explore views: xy p50/p90/max 0.18/0.40/0.42 vs 0.17/0.39/0.39 m, yaw 0.20/0.54/0.75 vs
-  0.14/0.35/0.38 deg; jitter (EKF - GT minus its 2 s mean) xy 5-6 vs 3 mm, z 6 vs 3 mm, yaw 0.48 vs 0.12 deg std (mostly while
-  turning: the ~70 ms pose/GT stamp offset); slow drift unchanged. Outcome: no tour (y+ seen 10 %, < tour_min_wall), one flight
-  only. z there -0.02 vs +0.10 m: the +0.1 m was bisg's take-off height bias (bisg docs/todo.md, `EKF2_HGT_REF 2`), not speed.
-  bisg back on baro height (`EKF2_HGT_REF 0`), two more flights on one boot (`104849`, `105507`): xy 0.09/0.16/0.23 and
-  0.15/0.29/0.36 m, z p90 0.15 / 0.11 m (no start-up ramp, mid-flight wander), yaw max 0.8 / 1.7 deg; again no tour (y+ seen
-  4 % / 7 %; walls 4.48 / 0.29 m). New pace 0/3 tours vs `100033` 1/1: the 20-view large-room limit below, or the pace; not separated
-- [x] Explore view score knows the room (2026-10-28, ADR-K13 amendment): `explore.face_weight` 25 per m^2 of the fitted room's unseen
-  faces / obstacle sides / small blobs in view (`face_targets`), no closed/stable stop while a blob is pending, and the fit's obstacle
-  band starts at most one slice below the fitted floor (a floor smeared 0.6 m deep became an 18 x 25 m obstacle). nbv_bench (dry):
-  Warehouse 8 starts, weakest wall/floor median 0.20 -> 0.56, gate 6/8 -> 7/8, 100 -> 78 m; small rooms: same obstacles, room12 16.6 -> 8.8 m,
-  partition 18 -> 34 m from one start. Sim, same pace and boot: `121155` weakest wall 0.29 (fit then still made the floor an
-  obstacle), `123651` 0.54 (x- 0.76, x+ 0.69, y- 0.66, floor 0.72), walls 0.37 m, the tour flew both times (0/3 before).
-  Open: legs are 8-12 of the 20 steps on the sim (5-10 before): the targets pull past the known-free corridor (legs could stop
-  counting against `max_steps`, `max_time_s` still bounds it); `123651` tour 89 viewpoints / 162 m, coverage 0.79 (`100033`: 21 / 104 m,
-  0.94): explore views credit 0.22 of coverage (0.32) and the fit has a 13 x 4 m box at z 3.8-8.6 near the y- wall (portal frame or
-  noise? not checked against the USD); tour xy p90 0.93 m over the 14.5 min flight.
-  `kinetix sfm` on `123651`: 642/642 registered, 42.8 k points, reproj 0.75 px, 70 s; ATE vs GT median 0.12 m but RMSE 0.73 / max 17 m from
-  two explore views with 4-5 points each (900012, 900018) that bundle adjustment moved off their EKF2 poses (0.35 m right); without them
-  RMSE 0.16 / median 0.10 / p90 0.23 m (EKF2 0.74 m RMS). Completeness proxy 0.51 (walls 0.44, floor 0.52, ceiling 0.63; the 2026-10-22
-  emptied-room tour 0.35). To do in `sfm.py`: hold cameras with too few points at their prior pose in BA (or drop them)
-  Flight `134802` (MRGCS, same settings): explore ran out its 20 steps (28 views), walls within 0.22 m, ceiling seen 8 %; tour 33 viewpoints /
-  114 m planned, coverage 0.85, 389 keyframes, 784 s in all (`123651`: 642, coverage 0.79). SfM 389/389, 27.6 k points, 0.68 px;
-  tour cameras 0.11 m median / 0.23 max vs GT after Sim3, but RMSE 0.60 / max 9.7 m from three explore views with 2-8 points (900016/25/03,
-  the bug above; without them 0.14 m). EKF2 vs GT 0.57 m RMS, y wandering +0.39..-0.71 m. Findings: (1) the blob gate never clears: 28 of
-  the 33 blobs are roof beams (z >= 7.8) or floor stripes (z <= 0.6) no view resolves, so explore always ends on `max_steps` - blobs need
-  the obstacles' `obstacle_reach_m` filter; (2) the boxes at y -9.3, z 3.3-8.7 (here 3, `123651`'s 13 x 4 m one) are FALSE: frame
-  900024 (y -4, facing the y- wall 8.0 m away) shows nothing in between, its ZED depth reads 7.0-7.4 m on the white brick and 3.8-6.5 m
-  (half invalid) on the plain orange panels; (3) sparse completeness is texture-bound: 0.25 m cells with a point, x walls 0.18/0.23, end
-  walls 0.00/0.03 (plain panels), floor 0.14, ceiling 0.25; 16.5 % of points lie > 0.25 m outside the true room box (median 0.7 m, most
-  beyond x+), not looked into
-  Flight `163032` (same settings): tour 267 keyframes / 195 m, coverage 0.92; SfM 267/267, 22.8 k points, 0.60 px, track 6.4; ATE max
-  20.6 m from explore view 900004 (7 points; the BA bug again), cameras with >= 30 points RMSE 0.15 / median 0.09 m; EKF2 vs GT 0.34 m.
-  Completeness proxy 0.41 (walls 0.33). Acquisition limits: (a) points are far: median depth 12.5 m, 84 % beyond 9 m (2.4 cm/px at
-  fx 530), because the coverage model counts surface up to 12 m (`room.yaml` `depth_range_m`); (b) max triangulation angle per point
-  median 7.5 deg, 34 % below 5 deg; (c) the sim renders no motion blur (Laplacian variance vs speed r = -0.02, 0.6-1.3 m/s), so a sim
-  speed study says nothing about blur
-- [ ] Viewing distance vs flight cost (2026-10-29, `acquisition/tests/tour_bench.py`, dry rig, known Warehouse, 20 m true sight).
-  The ray model reproduces `163032`'s far views: nearest viewing distance p50 9.0 m flown / 9.2 m dry, a close (<= 5 m) 8-20 deg pair
-  (`near_tri`) on 0.7 % / 4 % of the surface; it cannot predict SfM's track angle (chains continuous keyframes into 59 deg tracks
-  where SfM had 7.5 deg), so that stays an SfM measurement. A flat `depth_range_m` cap <= 5 m loses half the room (a level camera at
-  1.2-4.4 m sees the 9 m ceiling and the wall tops only from >= ~8 m). `planner.tour.range_factor` (off by default) counts each surface
-  point only from within factor x its closest reachable viewing distance (line of sight, incidence, vertical FOV), clipped to
-  [near_m 5, 12 m]. x1.5: budget 120 -> 120 viewpoints, 919 keyframes, 274 m, est. 5.8 min, near_tri 0.30, all surface seen (today:
-  24 / 301 / 101 m / 1.9 min / 0.04); budget 400 -> 2283 keyframes, 12.4 min, near_tri 0.40, still short of the 0.8 plan target.
-  Flown (`20261029-115558`, explore + x1.5, fresh sim, same config as `163032` but the knob): 958 keyframes, 288 m, 15.5 min wall;
-  SfM ATE vs GT rmse 1.30 -> 0.11 m (median 0.21 -> 0.09, max 20.6 -> 0.73), completeness 0.41 -> 0.57 (walls 0.33 -> 0.50),
-  points 23 k -> 58 k, track length 6.4 -> 6.9; nearest view p50 9.0 -> 7.0 m. But near_tri only 0.058 (dry `--explore` the same,
-  0.075): the fitted floor sat 4 cm high, the band started at 1.257 m and `grid_poses` dropped the 1.2 m layer (its doc said clip),
-  so the floor was only seen from >= 2.8 m. Fixed (2026-10-29): heights are clipped into workspace + altitude band, not dropped
-  (`test_grid_heights_outside_the_workspace_are_clipped_not_dropped`); dry `--explore` x1.5 near_tri 0.075 -> 0.28.
-  Flown again (`20261029-132346`, `explore.max_steps=26`: two flights at 20 never reached the y- end, `125530` landed, `130358`
-  fitted the room 3.2 m short): near_tri 0.30, near_seen 0.37 (was 0.175), 928 keyframes, 341 m, coverage 0.98. SfM, though, is no
-  better than without the fix: ATE rmse 0.15 m (median 0.096; was 0.11 / 0.091), completeness 0.53 (was 0.57; walls 0.52 vs 0.50,
-  floor 0.54 vs 0.63, ceiling 0.53 vs 0.63), one flight each. So the gain over `163032` comes from more viewpoints (120 vs 24), not
-  from closer views, as far as ATE and the 0.25 m completeness proxy can tell (neither sees GSD). Exploration at max_steps 20 is
-  marginal in the Warehouse (2 of 4 flights missed the y- end after a first move that saw ~0 frontier). Next: the control, budget
-  120 at a flat 12 m (more views, not closer), and a resolution metric (GSD / point density on the true surface) before trading
-  flight time for distance
-- [ ] Explore, pose after big turns: capture only once the VIO has settled (spikes of 4-5.5 deg / 0.3-0.6 m for seconds), or slower
-  turns while exploring; bisg side: why the ZED/EKF yaw jumps after a turn (map_correction / compass in the zed bridge)
-- [x] Room fit: obstacles must reach within `fit.obstacle_reach_m` (1 m) of the workspace (2026-10-27): roof beams at 8 m dropped
-- [x] Planner split by method (2026-10-27): `loop.py` = entry point only, `nbv.py` = stepwise NBV (with the former `select.py` +
-  `stop.py`), `tour.py` = tour planning + `run_tour`. Every method x scene dry run byte-identical before/after, 55 tests
-- [ ] Explore: continuous forward legs instead of stop-and-shoot (16 s a view live), stop once the walls fit
-- [ ] Tour: camera within ~±45 deg of the direction of flight (the ZED is the only obstacle sensor, forward only); scan walls crabbing at 30-45 deg
-- [x] Minimal pass (2026-10-26): the code was already close to its minimum (3.1k lines of Python, 89-100 % executed by the unit tests + dry runs, apart from `sfm.py`
-  and `acquisition/rig/mavros.py`, which need pycolmap / ROS). Removed the dead code that was left (`yaw_of_R`, `FACES`, three unused locals) and the unused `scipy` dependency
-  (pyproject + uv.lock, nothing else locked depends on it); deleted the 131 GB rosbag of the stuck 20261022-092516 run (data/ 161 -> 31 GB). Output unchanged: 54 tests
-  and every method x scene dry run (7 runs, frames + steps + explore report) are byte-identical to before. Kept on purpose: `torch`/`open3d`/`trimesh`/`transformers`
-  (not imported yet, planned for K2+; the Docker image already skips them), the `RigCaps` stereo/depth fields (ADR-K07 sensing modes)
-- [x] NBV benchmark (2026-10-26, `acquisition/tests/nbv_bench.py`): prediction vs flown outcome, baselines + oracle, parameter sweep; six fixes (ADR-K13)
-- [ ] Explore, large rooms: no strategy closes the Warehouse in 20 views (level camera, 8 m range, 9 m ceiling); a camera pitch-up sweep or a larger budget
-- [ ] Explore: validate on a flight (depth latency while moving is irrelevant, stop-and-shoot), then tune `explore.depth_range_m` / `clearance` / `closed_target` on real ZED depth; dense room with obstacles (the emptied Warehouse has none)
-- [ ] Long flights drift (bisg VIO: 2.4 m over 416 m; a 108 m tour stays at 0.19 m RMS). Since 2026-10-26 the sim holds its heading
-  (bisg docs/vio-drift.md: a 359 m flight within 1.76 m, 0.93 m RMS); position still drifts ~0.4 % of distance flown: keep tours short
-- [x] Sim ZED depth vs range, measured 2026-10-27 (run `20261027-164441`, every 8th pixel of 28 views vs the ray's true distance to the
-  room box at the GT camera pose): reads LONG up to 10 m (+9 % at 1-3 m, +4 % at 5-7 m, +2 % at 8 m), short beyond (-5 % at 12-15 m,
-  -11 % at 15-16 m). Within explore's 8 m range walls land slightly outward, not inward
-- [ ] Paper scope: C1-C5 are written for objects; decide whether rooms become the target or a second scene class (ADR-K11, ADR-K12).
-  Room scoping review 2026-10-28: `paper/research/reports/room-photogrammetry-scoping-review.md` (closest prior work: ICON drone; open: acquisition
-  geometry vs accuracy under VIO drift, fewest images / shortest flight at a stated accuracy, stereo depth for planning vs reconstruction)
-- [ ] `--rig mavros` start once aborted "MAVROS not connected after 30 s sim" with the topics visible (DDS discovery; retry passed),
-  and the process segfaulted (rc 139) on that exit
+This file is the short checklist, in goal order. [log.md](log.md) is the dated lab notebook with the
+numbers and run IDs. Steps S1–S8 and their exit tests: [roadmap.md](../roadmap.md). Checks V0–V8: [methodology.md](../methodology.md).
 
-## Next (K1)
-- [ ] Review ADR-K10 (pools with SDK depth via the twin); if accepted, `render_server.py --zed-depth` builds on bisg's
-  `docker/sim/tools/zed_pool_probe.py` pattern
-- [ ] Review the ROS 2 pipeline proposal (`docs/acquisition/ros-pipeline.md`, ADR-K09). On acceptance, move its §3/§4 tables into interfaces.md §4/§5
-- [ ] Review the doc set; answer Q1 (mount pitch), Q2 (object set), Q6 (T0 stereo source): architecture.md §12
-- [ ] Review the contribution wording C1–C5 (`paper/publication-plan.md` §2) and the venue plan (§5)
-- [ ] Check asset licences (SimReady, Objaverse++, GSO, OmniObject3D) before fixing the object set
-- [ ] Arrange the real-object scanner for K6 GT (Q4), needed by G3
-- [ ] Set `KINETIX_DATA` in `.env`; move `kinetix/scenes/` there with scene.usd / gt_mesh (`.env` exists, the key does not)
-- [x] Switch `tool.uv.package = true` (2026-10-28, hatchling backend): `uv run pytest` 59 passed, `uv run python -m kinetix` works
-- [x] Flat two-author layout (2026-10-29): `kinetix/` shared lib (+ `scenes/`), `acquisition/` (planner, mapping = old `recon/`, rig,
-  config), `reconstruction/` (old `offline/`), flights `data/` (was `runs/`), outputs `results/<run>/<method>/` (was `<run>/sfm/offline/`),
-  tests next to the code; `kinetix/tests/test_boundaries.py` replaces the two import tests (which passed vacuously on a missing folder).
-  MRGCS `kinetix_bridge.py` follows. 58 passed (uv and the kinetix image). docs/ follows the same split: shared docs at the top,
-  `acquisition/` (architecture §5-8 split out, ros-pipeline, todo), `reconstruction/` (pipeline = old architecture §9, todo),
-  `paper/` (publication-plan, benchmark, research/ with space-free names); 91 relative links checked
-- [ ] Q3: a bisg change so the sim container can read `$KINETIX_DATA/scenes` (not done: bisg's compose has no such mount)
-- [ ] First object scene: pick the object, build `scene.usd` / `gt_mesh.ply` / `scene.yaml` (the bisg sim has no scan objects now)
-- [ ] `sim/render_server.py` batch mode + `kinetix pool make`
-- [ ] `acquisition/rig/pool.py`, `acquisition/mapping/state.py` v1 (pycolmap ReconState replaces the coverage proxy online)
-- [ ] `tests/fixtures/pool_tiny/` (git-lfs)
-- [ ] ZED image stamps are wall clock in the sim (the rig takes the first image *received* after settle)
+Checked against the code, `data/` and `$KINETIX_DATA/bench` on 2026-11-05. Unit tests: 88 passed (`acquisition`, `kinetix`, `bench`; 2026-12-02).
+
+## Where we are
+
+| Step | What it settles | Due | State |
+|---|---|---|---|
+| S1 frozen evaluation | can we trust the score? | **G1 2026-11-12** | 🟡 V2 green (front end too, range 0.006); G1 text aligned; N@q proposed, waiting on reconstruction |
+| S2 registration (RQ1) | do the chosen views survive SfM? | 2026-11-26 | ⬜ problem diagnosed, predictor not started |
+| S3 C1 components (RQ3) | do the monocular planner's parts work? | 2026-12-10 | 🟡 depth anchoring first pass only |
+| S4 claims on T0 (RQ2, RQ3) | does the method work? | **G2 2026-12-17** | ⬜ scorers not built |
+| S5 scale-up | does it hold beyond one scene? | 2027-01-21 | ⬜ |
+| S6 transfer in sim (RQ4) | does it survive PX4 flight? | **G3 2027-01-07**, T2 by 2027-02-11 | 🟡 rigs flown, sparse T0–T1 on Buddha |
+| S7 real flight (RQ4) | does it survive a real drone? | **G4 2027-03-25** | ⬜ needs bisg Phase 5 |
+| S8 paper + release | | **G5 2027-04-22** | ⬜ |
+
+## Next up
+
+Work this list one item at a time with `/kinetix-step` (`.claude/skills/kinetix-step/`).
+
+1. Confirm N@q with reconstruction (S1): proposal in [methodology.md §6](../methodology.md#6-statistics), open points listed there.
+2. Build the SfM registration predictor (S2). Every later number depends on it. The Registration novelty sweep runs first (literature update 2026-12).
+3. Re-run `config/bench/oracle.yaml` with the predictor; V4 green (S2). The oracle stays the GT upper bound [methodology.md](../methodology.md) defines.
+4. Set the default `coverage.k_min` from the oracle runs (S2).
+
+PR #5 (`acquisition` → `main`) is open since 2026-10-30; keep it updated, the rule is at least weekly.
 
 ## Done
-- [x] Fast room capture: method `tour` (set cover + TSP + continuous keyframes) and known-pose SfM. Flown 2026-10-18: 2.0 min of drone
-  time, 108 m, 403 keyframes, SfM 403/403, ATE 8.2 cm vs GT (`data/20261018-152242_warehouse_room_tour_mavros_s0`). ADR-K12
-- [x] Room scenes + inside-out NBV + `kinetix sfm` + MCAP rosbag per flight. Flown 2026-10-17: 71 images, 28 min wall, SfM 47/71,
-  ATE 8.8 cm. ADR-K11
-- [x] Camera loss (`no_image`) aborts and lands at once (2026-10-18; before, the session retried 95 s after the ZED wrapper died)
-- [x] Sim room = bisg's Warehouse (2026-10-17); `simple_room_blocks` needs bisg `world: Simple Room` and has no blocks there now
-- [x] Sim NBV demo on the bisg twin (2026-10-11): object loop, rigs `dry` + `mavros`, 7 images, 96.5 % proxy coverage, camera pose vs
-  GT 1.8–3.3 cm
-- [x] K0 doc set, Python env, mono-vs-stereo study (ADR-K07), novelty search (C1–C5), references cross-checked (49 DOIs),
-  Q6 tested in bisg (ADR-K10), ROS 2 pipeline proposal (ADR-K09) — 2026-10-08..10
 
-## Watch list (check monthly; novelty sweeps at G2, G4, G5)
-- ObjView-Bench code + object pool release (arXiv 2605.10707). It may become the default object protocol
-- ActMVS code (GitHub TrickyGo/ActMVS): a possible monocular baseline
-- Hestia / VIN-NBV code release (object-NBV baselines)
-- AREA3D (CVPR 2026, arXiv 2512.05131): backbone and sensors not yet verified
+**Platform**
+- [x] Phase 0 docs, Python env, mono-vs-stereo study, novelty search
+- [x] `kinetix/` shared library, flat two-author layout, one method table (`planner/methods.py`)
+- [x] Rigs for every tier: `dry`, `pool` (T0), `isaac` (T1), `mavros` (T2)
+- [x] Render server, batch and serve (`sim/render_server.py`)
+- [x] Debug aids: `kinetix run --strict`, `kinetix check`
+
+**Planner and baselines**
+- [x] NBV loop: candidates on rings, seed, selection with travel cost, gain-plateau stop, feasibility constraints
+- [x] Methods: `orbit`, `orbit_rings`, `random`, `fvs`, `roi_coverage`, `depth_coverage`, `volumetric_ig`, `coverage_oracle`, `surface_normal`
+- [x] Coverage model: self-occlusion (`MeshOcclusion`) and `k_min` views per point
+- [x] First depth anchoring code: `mapping/monodepth.py` (Depth Anything V2 fitted to SfM points)
+
+**Evaluation (built here for the bench)**
+- [x] `office_buddha` scene and its 192-view ring pool; testbed cut to this one scene (2026-11-05)
+- [x] `kinetix bench`, `kinetix eval`, `bench/validate.py`, `reconstruction/densify.py`
+- [x] Baseline matrix, sparse and dense, on the three scenes of 2026-11-01
+- [x] V0 metrics green
+- [x] V1 reference quality: `F_ref` 0.86–0.93 (the decision on q is still open)
+- [x] V3 coverage half: ρ 0.76 predicts completeness at `k_min` 3
+- [x] V5a first pass: AbsRel 0.035 anchored vs 0.20 metric, using anchors from the final 80-view model
+- [x] T0–T1 transfer on Buddha: τ 0.87, F@80 within 0.035 for 5 of 6 methods (sparse scoring)
+
+**Flights.** None of these count as paper results: they checked the plumbing before the flight gate.
+- [x] Object demo (2026-10-11) and `office_buddha` flights (2026-10-31), one capture per sim run
+- [x] Room capture: method `tour`, `--explore` on an unknown room, MCAP per flight, frozen run `20261028-163032`
+
+## To do, by step
+
+### S1: frozen evaluation (G1 2026-11-12)
+- [ ] Decide and write down N@q relative to `F_ref`, with reconstruction (proposed in [methodology.md §6](../methodology.md#6-statistics), 2026-11-05: q = 0.9 headline). The Chair reference never reached 0.9 of its own F, and it returns in S5
+- [x] V2: same cell 5 times, F within 0.01: 0.8194 ×5, range 0 (mapping + MVS from stored features, 2026-11-05)
+- [x] V2 front end: repeat from the images, same cell, F within 0.01: range 0.0061 (0.8164-0.8225) over 5, though the SfM database differs per repeat (`bench/v2_repeat.py 5 --front`, 2026-12-02)
+- [x] Align G1 in [publication-plan.md §5](../paper/publication-plan.md#5-timeline-and-gates) with roadmap S1; the Tammes pool is S5 (2026-12-02, docs consolidation on `acquisition`)
+
+### S2: registration (2026-11-26)
+- [ ] Predictor of SfM registration to replace `coverage.min_overlap`, shared by every adaptive method (`kinetix/coverage.py`: shared path, own PR)
+- [ ] V3 overlap half: ρ ≥ 0.7 (now 0.24)
+- [ ] Re-run `config/bench/oracle.yaml`; V4 green: oracle ≥ every GT-free method (now 1 of 24 cells). The oracle stays as [methodology.md](../methodology.md) defines it, the GT upper bound (user, 2026-12-02, for now)
+- [ ] Set the default `coverage.k_min` (2 in `common.yaml`; 3 was as good or better in the oracle runs)
+- [ ] Novelty sweep for the Registration contribution before calling the result a contribution
+
+### S3: C1 components (2026-12-10)
+- [ ] `mapping/state.py`: online pycolmap ReconState. V5c: same registered set as offline SfM, centres within 1 % of D
+- [ ] V5a again with the anchors an online model really has at 5–20 views, and against `mono_stereo_anchor`
+- [ ] `mapping/depth/`: depth sources selected by `sensing.plan_depth`
+- [ ] TSDF from anchored depth. V5b: IoU ≥ 0.7 against the map from GT depth
+- [ ] V5d: planning step under 2 s at 40 frames
+
+### S4: claims on T0 (G2 2026-12-17)
+- [ ] Scorers `sfm_uncertainty`, `depth_frontier`, `combo` (`planner/scorers/` holds no scorer files yet)
+- [ ] Sensing presets `config/sensing/*.yaml`: mono, mono_noprior, stereo_plan, stereo_full, oracle_depth
+- [ ] Anchoring variants and `recon.pose_source: sfm | prior | gt`
+- [ ] Matrices `config/bench/ablation.yaml` and `sensing.yaml`
+- [ ] Missing baselines: `grid_hemisphere`, `fisherrf`, `ma_scvp`
+- [ ] Run `office_buddha` × 3 seeds, V6, **C1 go/no-go**
+- [ ] `orbit` seeds are not independent at large budgets: all 3 use the same 24 views, only the order differs (view overlap 0.67 at N = 20, 1.00 at 24). Decide how V6 counts them
+- [ ] Novelty sweep #1, including registration-aware NBV
+
+### S5: scale-up (2027-01-21)
+- [ ] Freeze planner weights on `office_buddha` before any new scene runs
+- [ ] Check asset licences (SimReady, Objaverse++, GSO, OmniObject3D), then fix the object set
+- [ ] Back to 8–10 scenes, at least 3 from GSO/Objaverse++; restore `office_monster` and `office_chair` from git
+- [ ] `tammes:128` pool with reachability masks and the 10 % test split
+- [ ] Pools with ZED SDK depth (`render_server.py --zed-depth`), if [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) is accepted
+- [ ] Full matrix × 5 seeds, regenerated with one command
+
+### S6: transfer in sim (G3 2027-01-07, T2 by 2027-02-11)
+- [ ] V7: T1 transfer with dense scoring on 2 scenes
+- [ ] V8: pose noise on T0, up to 5 cm + 2°
+- [ ] Flight gate review ([methodology.md §5](../methodology.md#5-flight-gate-before-px4--ros)) and T2 protocol fixed in advance. **No new T2 work for the object paper before this**
+- [ ] T2: 4 methods × 5 seeds, one fresh sim per capture (bisg todo: yaw swings on a second flight)
+- [ ] Phase 4 exit tests: 20-image session unattended, capture pose error under 0.10 m / 3°, F within 0.1 of T1
+- [ ] Topic whitelist per sensing preset; `stereo_plan` on T2 with ZED SDK depth
+- [ ] `zed_mapping` baseline and the ZED half of the depth study
+- [ ] Freeze the method at G3: bug fixes only after that
+
+### S7: real flight (G4 2027-03-25, needs bisg Phase 5)
+- [ ] Arrange the scanner for real-object ground truth, by G3
+- [ ] Decide the ZED mount pitch (Q1)
+- [ ] 3 real objects with scanned GT; runs of `orbit_rings`, `fvs`, Kinetix, `stereo_plan`
+
+### S8: paper + release (G5 2027-04-22)
+- [ ] Every table regenerates from `kinetix bench`
+- [ ] Release pools or their generators, depending on licences
+- [ ] Flight video (T2 and T3)
+
+## Waiting on reconstruction
+- [ ] Stereo-rig SfM (`recon_input: stereo_rig`): needed for `stereo_full` and the stereo baselines in S4
+- [ ] Known-pose SfM sits 3–6 mm off: find it before the `pose_source` ablation in S4
+- [ ] `sfm.py` moves cameras with few points far off their prior pose: every explore + tour flight (rooms)
+
+## Decisions (both areas)
+- [ ] Accept or reject [D14](../decisions.md#d14--four-research-questions-registration-loss-becomes-a-question-nq-becomes-a-metric-2026-11-02-proposed) (RQ1–RQ4, Registration–Transfer). C1–C5 stay in force until then
+- [ ] Two-paper split, planning paper at IROS 2027 (deadline 2027-03-01; confirm on the IROS site)
+- [ ] Research scope: objects only, objects now + a room paper later (recommended), rooms only, or both in one paper. Options and
+  candidate room contributions R-1–R-5: [scope.md](../paper/scope.md#5-options)
+- [ ] Review [D10](../decisions.md#d10--pools-carry-real-zed-sdk-depth-rendered-through-the-twin-2026-10-10-proposed) (pools with SDK depth) and [D09](../decisions.md#d09--ros-2-pipeline-ros-at-the-edges-one-goto-action--one-snapshot-service-2026-10-10-proposed) (ROS 2 pipeline proposal)
+- [ ] Review the contribution wording and venue plan. The 2026-12-02 literature update proposes narrower Registration / Sensing / Method wording
+  ([research-questions.md §4](../paper/research-questions.md#4-novelty-status-sweep-of-2026-12-02-extends-2026-10-08-and-2026-11-02), last column) and Registration as the lead claim
+- [ ] Proposals from the 2026-12-02 literature update (report "Changes to make"), each a method decision before it goes into [benchmark.md](../paper/benchmark.md):
+  ObjView-Bench harness for `ma_scvp` / `nbv_net` / `benbv_net` (on GT and anchored depth) instead of a lone `ma_scvp`; `area3d`, `pun`
+  via a candidate-view adapter; `hestia` on T1/T2; `mono_metric_noanchor` as DA3 Metric-L or Depth Pro instead of Metric3D v2 (57–60 %
+  metric error makes it a strawman); MoGe-2 / UniDepthV2 / DA3 as anchoring drop-ins; depth-edge masking; AbsRel after TensorRT FP16 in
+  V5a; N@q reach rate + censoring and q ∈ {0.8, 0.9, 0.95}; Spearman / Pearson / MMRV next to Kendall τ; randomised start views
+- [ ] The kinetix GitHub repo is public and indexed: searches for Isaac Sim + PX4 NBV return it first. Keep it public before submission?
+
+## Room track (parked)
+
+Outside the object paper, and the roadmap keeps it as it is. These items are real, but they wait unless rooms become a target
+([scope.md](../paper/scope.md#3-room-scope-candidate-if-rooms-are-chosen)).
+
+**Capture experiments**
+- [ ] Fly each `config/experiments/` overlay twice with `--explore`, then `acquisition.compare`. No run in `data/` has an `experiment:` tag yet
+- [ ] Control: budget 120 at a flat 12 m, plus a resolution metric (GSD or point density), before trading flight time for distance
+- [ ] Fly a tour on the fitted altitude band: the roof beams count as obstacles there, untested in flight
+- [ ] `explore.reuse_views` true vs false: compare flight time, registration, ATE, completeness
+
+**Explore**
+- [ ] Blobs ignore `obstacle_reach_m`, so roof beams and floor stripes block the closed/stable stop and explore always runs to `max_steps` (`explore.py:378`, `roomfit.py:164`)
+- [ ] Legs use up `max_steps` (8–12 of 20 on the sim); `max_time_s` already bounds the flight
+- [ ] Large rooms: 2 of 4 flights at 20 steps missed the y- end. Try a pitch-up sweep or a larger budget
+- [ ] Capture only after the VIO settles: 4–5.5° spikes after big turns
+- [ ] Continuous forward legs instead of stop-and-shoot (16 s a view)
+- [ ] False boxes from ZED depth on plain panels; tune `depth_range_m`, `clearance`, `closed_target` on real ZED depth, in a room with obstacles
+
+**Tour**
+- [ ] Re-plan online from real keyframe coverage (dry 0.91 vs flown 0.79)
+- [ ] Try 1.5 m/s and size it against motion blur on the real ZED (the sim renders no blur)
+- [ ] Keep the camera within ±45° of the flight direction: the ZED is the only obstacle sensor
+- [ ] Long flights drift ~0.4 % of distance: keep tours short
+- [ ] `scripts/room_scan.sh` still defaults to `roi_coverage`, which crashed in the room: make `tour` the default
+
+**Rig**
+- [ ] `--rig mavros` once aborted on DDS discovery and segfaulted on exit (rc 139)
+- [ ] ZED image stamps are wall clock in the sim
+- [ ] MRGCS can start only `--rig mavros`
+
+## Housekeeping
+- [ ] `tests/fixtures/pool_tiny/` (git-lfs); `test_baselines.py` uses a fake pool for now
+- [ ] Move `kinetix/scenes/` to `$KINETIX_DATA`
+- [ ] Crossref-check references [54] and [58]–[61]
+- [ ] Never count these as GT-free: the 5 isaac runs of 2026-10-31 listed in the log say `uses_gt: false` but read GT depth
+- [x] Update stale notes: roadmap Phase 3 `ml` extra (installed), the log's header (2026-12-02)
+- [ ] Monthly [watch list](#watch-list)
+
+## Watch list
+
+Every two weeks until G2 (literature update 2026-12-02), then monthly; novelty sweeps at G2, G4 and G5. Refs: [related_work.md](../paper/research/related_work.md).
+- Wang et al. ESWA 2025 [68], "an NBV problem for SfM": read the full text (the closest Registration framing)
+- Grech et al. 2026 [67]: full text; does it use COLMAP or count unregistered views?
+- Dou et al. ISPRS 2026 [74] and the On-the-fly Feedback SfM group (arXiv 2512.02375): same group? Together they would hold both halves of the Method contribution
+- AGE-Capture [78]: new versions, code, any sensing ablation (Sensing) or geometric metric
+- ObjView-Bench [46]: licence, Appendix G (sim vs real UR5e rankings), leaderboard. Released 2026-10-27 (NeurIPS 2026)
+- Co-VGGT [73] or any co-visibility predictor used inside a planner (Registration)
+- GO-PRE (ICML 2026) / AGILE-GS: object or scene, RGB or RGB-D
+- VIN-NBV code release
 - New arXiv preprints on Isaac Sim + PX4 NBV, monocular/foundation-depth NBV, or mono-vs-stereo active reconstruction
-- Room-scale: PredRecon / FC-Planner style coverage planners, on-the-fly UAV SfM, Doppelgangers++ (aliasing in repetitive interiors)
+- Room-scale: AGE-Capture / TRACE successors, Doppelgangers++ (aliasing in repetitive interiors)
+- Closed 2026-12-02: ActMVS code (MIT), Hestia code (BSD-3 + demo repo), AREA3D backbone (VGGT, verified), PUN code (ICLR 2026)

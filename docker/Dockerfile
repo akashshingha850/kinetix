@@ -1,6 +1,6 @@
 # kinetix image (architecture.md §11): ROS 2 Jazzy for the T2/T3 rig (rclpy, mavros_msgs, tf2, ros2 bag with MCAP) + the
 # Python deps the session loop and `kinetix sfm` need. pycolmap is the CPU wheel, pinned; it keeps the system numpy 1.26 that
-# rclpy/cv2 are built against. The full uv venv (open3d, torch) joins in K4.
+# rclpy/cv2 are built against. The full uv venv (open3d, torch) joins in Phase 4.
 # Build: docker compose -f docker/compose.yaml build
 FROM ros:jazzy-ros-base
 
